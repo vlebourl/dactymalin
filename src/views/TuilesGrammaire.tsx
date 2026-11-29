@@ -26,7 +26,7 @@ export function TuilesGrammaire({
       <div role="group" aria-label="Ta réponse" className={v.reponseTuiles}>
         <p>
           {terminee
-            ? <>{!juste && 'Correction · '}<IndicesGrammaire texte={question.solution} {...question.indicesSolution} /></>
+            ? <>{!juste && 'Correction · '}<IndicesGrammaire juste={juste} texte={question.solution} {...question.indicesSolution} /></>
             : texte || 'Choisis les tuiles dans l’ordre.'}
         </p>
       </div>

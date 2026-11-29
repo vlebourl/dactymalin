@@ -1429,6 +1429,10 @@
   text-decoration-thickness: 0.1em;
 }
 
+.indiceGrammaireErreur {
+  background: #f5cccc;
+}
+
 .choixGrammaire {
   display: flex;
   flex-wrap: wrap;
