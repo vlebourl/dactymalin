@@ -58,10 +58,10 @@ test('les tuiles groupées composent la réponse au fil des clics', async ({ pag
   await expect(valider).toBeDisabled();
   await expect(choix.getByRole('button', { name: 'ne', exact: true })).toBeVisible();
   await expect(choix.getByRole('button', { name: 'n’', exact: true })).toBeVisible();
-  for (const mot of ['Lina', 'joue', 'pas']) {
+  for (const mot of ['Lina', 'joue', 'pas.']) {
     await choix.getByRole('button', { name: mot, exact: true }).click();
   }
-  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Lina joue pas');
+  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Lina joue pas.');
   await expect(valider).toBeEnabled();
   await valider.click();
   await expect(page.getByRole('status')).toContainText(/entourent le verbe/);
@@ -69,7 +69,7 @@ test('les tuiles groupées composent la réponse au fil des clics', async ({ pag
   await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Correction · Lina ne joue pas.');
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
-  for (const mot of ['Tom', 'n’', 'écoute', 'pas', 'la radio']) {
+  for (const mot of ['Tom', 'n’', 'écoute', 'pas', 'la radio.']) {
     await choix.getByRole('button', { name: mot, exact: true }).click();
   }
   await expect(page.getByRole('group', { name: 'Ta réponse' }))

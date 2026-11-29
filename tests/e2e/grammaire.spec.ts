@@ -69,7 +69,9 @@ test('mauvaise réponse : la bonne est marquée, « Suivant » passe à la suite
   await expect(page.getByText(FILE[0].phrase)).toBeVisible();
   await bouton(page, 'present').click(); // FILE[0] est « passe »
   await expect(page.getByRole('status')).toHaveText("C'était : Passé");
-  await expect(page.locator('[data-enonce] mark')).toHaveText(['Hier', 'a mangé']);
+  const indices = page.locator('[data-enonce] mark');
+  await expect(indices).toHaveText(['Hier', 'a mangé']);
+  await expect(indices.first()).toHaveCSS('background-color', 'rgb(245, 204, 204)');
   await expect(page.locator('[data-juste="oui"]')).toHaveText(/Passé/);
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();

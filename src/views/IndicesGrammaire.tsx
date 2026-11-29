@@ -4,18 +4,21 @@ export function IndicesGrammaire({
   texte,
   indices = [],
   marques,
+  juste,
 }: {
   texte: string;
   indices?: readonly string[];
   marques?: readonly string[];
+  juste: boolean;
 }) {
+  const classe = juste ? v.indiceGrammaire : `${v.indiceGrammaire} ${v.indiceGrammaireErreur}`;
   if (marques) {
     return texte.split(' ').map((mot, index) => {
       const marque = marques[index];
       return (
         <span key={index}>
           {index > 0 && ' '}
-          {marque ? <>{mot.slice(0, -marque.length)}<mark className={v.indiceGrammaire}>{marque}</mark></> : mot}
+          {marque ? <>{mot.slice(0, -marque.length)}<mark className={classe}>{marque}</mark></> : mot}
         </span>
       );
     });
@@ -26,6 +29,6 @@ export function IndicesGrammaire({
   if (!termes.length) return texte;
   const motif = new RegExp(`((?<![\\p{L}\\p{M}])(?:${termes.join('|')}))`, 'iu');
   return texte.split(motif).map((partie, i) =>
-    i % 2 ? <mark key={i} className={v.indiceGrammaire}>{partie}</mark> : partie,
+    i % 2 ? <mark key={i} className={classe}>{partie}</mark> : partie,
   );
 }

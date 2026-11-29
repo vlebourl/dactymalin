@@ -173,7 +173,7 @@ export function VGrammaire({
         </p>
         <p className={v.phraseGrammaire} data-enonce>
           {serie.reponse
-            ? <IndicesGrammaire texte={courante.phrase} indices={courante.indices} />
+            ? <IndicesGrammaire juste={juste} texte={courante.phrase} indices={courante.indices} />
             : courante.phrase}
         </p>
         <div className={v.choixGrammaire}>

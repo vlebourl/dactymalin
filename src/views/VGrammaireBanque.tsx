@@ -57,7 +57,7 @@ export function VGrammaireBanque({
             <h1 className={v.titrePetit}>{question.consigne}</h1>
             <p className={v.phraseGrammaire} data-enonce>
               {reponse !== null
-                ? <IndicesGrammaire texte={question.enonce} indices={question.indices} marques={question.marques} />
+                ? <IndicesGrammaire juste={juste} texte={question.enonce} indices={question.indices} marques={question.marques} />
                 : question.enonce}
             </p>
             {'choix' in question ? (

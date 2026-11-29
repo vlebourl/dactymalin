@@ -251,7 +251,7 @@ const QUESTIONS_NEGATION: readonly Question[] = PHRASES.map(([enonce, solution])
     enonce,
     consigne: 'Mets la phrase à la forme négative. Une tuile restera de côté.',
     solution,
-    tuiles: [sujet, verbe, ...(complement ? [complement] : []), 'ne', 'n’', 'pas'],
+    tuiles: [sujet, verbe, ...(complement ? [`${complement}.`] : []), 'ne', 'n’', complement ? 'pas' : 'pas.'],
     longueur: complement ? 5 : 4,
     indice: indiceNegation(solution),
     indices: [verbe],
@@ -408,9 +408,8 @@ export const BANQUES = {
   changement: QUESTIONS_CHANGEMENT,
 };
 
-export function assemblerTuiles(tuiles: readonly string[], ponctuation: boolean): string {
-  const texte = tuiles.join(' ').replace(/’ /g, '’');
-  return texte && ponctuation ? `${texte}.` : texte;
+export function assemblerTuiles(tuiles: readonly string[]): string {
+  return tuiles.join(' ').replace(/’ /g, '’');
 }
 
 export function melanger<T>(elements: readonly T[]): T[] {

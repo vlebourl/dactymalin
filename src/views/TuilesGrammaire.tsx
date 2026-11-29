@@ -19,14 +19,14 @@ export function TuilesGrammaire({
   const [ordre, setOrdre] = useState<number[]>([]);
   const selection = ordre.map((index) => tuiles[index]);
   const complete = ordre.length === question.longueur;
-  const texte = assemblerTuiles(selection, complete && question.enonce.endsWith('.'));
+  const texte = assemblerTuiles(selection);
 
   return (
     <>
       <div role="group" aria-label="Ta réponse" className={v.reponseTuiles}>
         <p>
           {terminee
-            ? <>{!juste && 'Correction · '}<IndicesGrammaire texte={question.solution} {...question.indicesSolution} /></>
+            ? <>{!juste && 'Correction · '}<IndicesGrammaire juste={juste} texte={question.solution} {...question.indicesSolution} /></>
             : texte || 'Choisis les tuiles dans l’ordre.'}
         </p>
       </div>
