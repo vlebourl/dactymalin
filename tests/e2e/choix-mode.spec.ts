@@ -35,6 +35,7 @@ test('état en erreur 500 : les exercices en banque restent accessibles', async 
 test('sans clé, une phrase peut être classée et corrigée', async ({ page }) => {
   await ouvrirMenuSansTemps(page);
   await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Affirmatif ou négatif ?', exact: true }).click();
   await page.getByRole('button', { name: /Affirmative ou négative/ }).click();
   await expect(page.getByText('Question 1 sur 10')).toBeVisible();
   const phrase = await page.locator('[data-enonce]').innerText();
@@ -45,46 +46,54 @@ test('sans clé, une phrase peut être classée et corrigée', async ({ page }) 
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
 });
 
-test('les tuiles restent modifiables avant la correction', async ({ page }) => {
+test('les tuiles groupées composent la réponse au fil des clics', async ({ page }) => {
   await ouvrirMenuSansTemps(page);
   await page.evaluate(() => { Math.random = () => 0.999; });
+  await page.getByRole('button', { name: 'Affirmatif ou négatif ?', exact: true }).click();
   await page.getByRole('button', { name: /Mets la phrase à la forme négative/ }).click();
   const choix = page.getByRole('group', { name: 'Tuiles disponibles' });
   const valider = page.getByRole('button', { name: 'Valider' });
   await expect(valider).toBeDisabled();
   await expect(choix.getByRole('button', { name: 'ne', exact: true })).toBeVisible();
   await expect(choix.getByRole('button', { name: 'n’', exact: true })).toBeVisible();
-  await choix.getByRole('button', { name: 'pas', exact: true }).click();
-  await page.getByRole('button', { name: 'Retirer pas', exact: true }).click();
-  await expect(choix.getByRole('button', { name: 'pas', exact: true })).toBeEnabled();
-  await choix.getByRole('button', { name: 'pas', exact: true }).click();
   const total = await choix.getByRole('button').count();
+  await choix.getByRole('button', { name: 'pas', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('pas');
+  await expect(page.getByRole('group', { name: 'Ta réponse' }).getByRole('button')).toHaveCount(0);
   for (let i = 1; i < total - 1; i++) await choix.getByRole('button', { disabled: false }).first().click();
   await valider.click();
   await expect(page.getByRole('status')).toContainText(/entourent le verbe/);
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
-  for (const mot of ['Tom', 'n’', 'écoute', 'pas', 'la', 'radio']) {
+  for (const mot of ['Tom', 'n’', 'écoute', 'pas', 'la radio']) {
     await choix.getByRole('button', { name: mot, exact: true }).click();
   }
   await expect(page.getByRole('group', { name: 'Ta réponse' }))
     .toContainText('Tom n’écoute pas la radio.');
   await valider.click();
   await expect(page.getByRole('status')).toHaveText('Bravo !');
+  await expect(page.getByRole('group', { name: 'Ta réponse' }).locator('mark')).toHaveText(['n’', 'pas']);
 });
 
 test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles', async ({ page }) => {
   await ouvrirMenuSansTemps(page);
   // Cette valeur conserve l’ordre de la banque et rend le premier exemple reproductible.
   await page.evaluate(() => { Math.random = () => 0.999; });
-  await page.getByRole('button', { name: /Singulier ou pluriel/ }).click();
+  await page.getByRole('button', { name: 'Singulier ou pluriel ?', exact: true }).click();
+  await page.getByRole('button', { name: /Trouve le nombre du groupe/ }).click();
   await expect(page.getByText('le petit chat', { exact: true })).toBeVisible();
+  await expect(page.locator('mark')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pluriel', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('« le » indique le singulier');
+  await expect(page.getByRole('status').locator('mark')).toHaveText('le');
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
+  await page.getByRole('button', { name: 'Pluriel', exact: true }).click();
+  await expect(page.locator('[data-enonce] mark')).toHaveText(['les', 's', 's']);
+  await expect(page.getByText('Question 3 sur 10')).toBeVisible();
 
   await page.getByRole('button', { name: 'Autre exercice' }).click();
+  await page.getByRole('button', { name: 'Singulier ou pluriel ?', exact: true }).click();
   await page.getByRole('button', { name: /Change le nombre/ }).click();
   await expect(page.getByText('Mets le groupe au pluriel.')).toBeVisible();
   const choix = page.getByRole('group', { name: 'Tuiles disponibles' });
@@ -94,5 +103,6 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   }
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page.getByRole('status')).toHaveText('Bravo !');
+  await expect(page.getByRole('group', { name: 'Ta réponse' }).locator('mark')).toHaveText(['les', 's', 's']);
   await expect(page.getByText('Mets le groupe au singulier.')).toBeVisible();
 });

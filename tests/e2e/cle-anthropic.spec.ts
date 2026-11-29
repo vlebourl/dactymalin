@@ -68,5 +68,5 @@ test('« Retirer la clé » revient à l’état non enregistré', async ({ page
   await page.getByRole('button', { name: 'Changer de mode' }).click();
   await page.getByRole('button', { name: 'Grammaire' }).click();
   await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /Affirmative ou négative/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Affirmatif ou négatif/ })).toBeVisible();
 });

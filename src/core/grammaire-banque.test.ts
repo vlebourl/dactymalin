@@ -28,14 +28,33 @@ test('chaque transformation admet la réponse attendue avec les tuiles proposée
   for (const banque of [BANQUES.negation, BANQUES.changement]) {
     for (const question of banque) {
       if (!('tuiles' in question)) throw new Error(question.enonce);
-      const mots = question.solution.replace(/\.$/, '').replace(/n’(?=\S)/g, 'n’ ').split(' ');
       const restantes = [...question.tuiles];
-      expect(mots, question.enonce).toHaveLength(question.longueur);
-      for (const mot of mots) {
-        const index = restantes.indexOf(mot);
+      let solution = question.solution.replace(/\.$/, '');
+      for (let i = 0; i < question.longueur; i++) {
+        const index = restantes.findIndex((tuile) =>
+          solution === tuile || solution.startsWith(tuile + ' ') ||
+          (tuile === 'n’' && solution.startsWith(tuile)),
+        );
         expect(index, question.solution).toBeGreaterThanOrEqual(0);
+        solution = solution.slice(restantes[index].length).trimStart();
         restantes.splice(index, 1);
       }
+      expect(solution).toBe('');
     }
   }
+});
+
+test('les tuiles de négation gardent ensemble le sujet et le complément', () => {
+  const question = BANQUES.negation.find(({ enonce }) => enonce === 'La grenouille attrape la mouche.');
+  expect(question).toMatchObject({
+    tuiles: ['La grenouille', 'attrape', 'la mouche', 'ne', 'n’', 'pas'],
+    longueur: 5,
+  });
+});
+
+test('les marques du pluriel distinguent les terminaisons ajoutées des lettres déjà présentes', () => {
+  expect(BANQUES.nombre.find(({ enonce }) => enonce === 'les petits chats'))
+    .toMatchObject({ marques: ['les', 's', 's'] });
+  expect(BANQUES.nombre.find(({ enonce }) => enonce === 'les petites souris'))
+    .toMatchObject({ marques: ['les', 's', ''] });
 });

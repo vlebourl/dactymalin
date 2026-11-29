@@ -1,3 +1,4 @@
+import { IndicesGrammaire } from './IndicesGrammaire';
 import { useEffect, useRef, useState } from 'react';
 import {
   DELAI_SUIVANTE_MS,
@@ -170,7 +171,11 @@ export function VGrammaire({
         <p className={v.sousTitre}>
           Phrase {serie.faites + (serie.reponse ? 0 : 1)} sur {PHRASES_PAR_SERIE}
         </p>
-        <p className={v.phraseGrammaire}>{courante.phrase}</p>
+        <p className={v.phraseGrammaire}>
+          {serie.reponse && juste
+            ? <IndicesGrammaire texte={courante.phrase} indices={courante.indices} />
+            : courante.phrase}
+        </p>
         <div className={v.choixGrammaire}>
           {CHOIX.map(({ categorie, libelle: l }) => {
             const marque = serie.reponse && categorie === courante.categorie;
@@ -198,7 +203,9 @@ export function VGrammaire({
           {serie.reponse
             ? juste
               ? 'Bravo !'
-              : `C'était : ${libelle(courante.categorie)}`
+              : <>C'était : {libelle(courante.categorie)}{Boolean(courante.indices?.length) && (
+                  <> · <IndicesGrammaire texte={courante.phrase} indices={courante.indices} /></>
+                )}</>
             : ''}
         </p>
         {serie.reponse && !juste && (

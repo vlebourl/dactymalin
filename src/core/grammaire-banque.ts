@@ -5,6 +5,8 @@ export type Question = {
   consigne: string;
   indice: string;
   solution: string;
+  indices?: readonly string[];
+  marques?: readonly string[];
 } & ({ choix: readonly string[] } | { tuiles: readonly string[]; longueur: number });
 
 const PHRASES = [
@@ -218,6 +220,7 @@ const QUESTIONS_FORME: readonly Question[] = PHRASES.map(([affirmative, negative
     enonce: affirmativeChoisie ? affirmative : negative,
     consigne: 'La phrase est-elle affirmative ou négative ?',
     choix: FORMES,
+    indices: affirmativeChoisie ? [] : ['ne', 'n’', 'pas'],
     solution: affirmativeChoisie ? 'Affirmative' : 'Négative',
     indice: affirmativeChoisie
       ? 'Le verbe ne porte pas les marques de la négation.'
@@ -235,14 +238,21 @@ function mots(texte: string): string[] {
   return texte.replace(/\.$/, '').split(' ');
 }
 
-const QUESTIONS_NEGATION: readonly Question[] = PHRASES.map(([enonce, solution]) => ({
-  enonce,
-  consigne: 'Mets la phrase à la forme négative. Une tuile restera de côté.',
-  solution,
-  tuiles: [...mots(enonce), 'ne', 'n’', 'pas'],
-  longueur: mots(enonce).length + 2,
-  indice: indiceNegation(solution),
-}));
+const QUESTIONS_NEGATION: readonly Question[] = PHRASES.map(([enonce, solution]) => {
+  // La phrase négative relue indique déjà les limites du sujet et du complément.
+  const parties = /^(.*) (?:ne |n’)([^ ]+) pas(?: (.*))?\.$/.exec(solution);
+  if (!parties) throw new Error(`Phrase négative mal formée : ${solution}`);
+  const [, sujet, verbe, complement] = parties;
+  return {
+    enonce,
+    consigne: 'Mets la phrase à la forme négative. Une tuile restera de côté.',
+    solution,
+    tuiles: [sujet, verbe, ...(complement ? [complement] : []), 'ne', 'n’', 'pas'],
+    longueur: complement ? 5 : 4,
+    indice: indiceNegation(solution),
+    indices: ['ne', 'n’', 'pas'],
+  };
+});
 
 const GROUPES = [
   ['le petit chat', 'les petits chats'],
@@ -347,12 +357,23 @@ const GROUPES = [
   ['une citrouille énorme', 'des citrouilles énormes'],
 ] as const;
 
+function marquesNombre(texte: string, singulier: string, pluriel: boolean) {
+  const motsSingulier = mots(singulier);
+  return mots(texte).map((mot, index) => {
+    if (index === 0) return mot;
+    if (!pluriel) return '';
+    const base = motsSingulier[index];
+    return mot.startsWith(base) ? mot.slice(base.length) : mot;
+  });
+}
+
 const NOMBRES = ['Singulier', 'Pluriel'] as const;
 const QUESTIONS_NOMBRE: readonly Question[] = GROUPES.flatMap((groupe) =>
   groupe.map((enonce, i) => ({
     enonce,
     consigne: 'Le groupe est-il au singulier ou au pluriel ?',
     choix: NOMBRES,
+    marques: marquesNombre(enonce, groupe[0], i === 1),
     solution: NOMBRES[i],
     indice: `« ${mots(enonce)[0]} » indique le ${NOMBRES[i].toLowerCase()}.`,
   })),
@@ -368,6 +389,7 @@ const QUESTIONS_CHANGEMENT: readonly Question[] = GROUPES.flatMap((groupe) =>
       consigne: i === 0 ? 'Mets le groupe au pluriel.' : 'Mets le groupe au singulier.',
       tuiles: [...new Set([...mots(enonce), ...cible])],
       longueur: cible.length,
+      marques: marquesNombre(solution, groupe[0], i === 0),
       indice: `« ${mots(enonce)[0]} » devient « ${cible[0]} ». Accorde le nom et l’adjectif s’il y en a un.`,
     };
   }),

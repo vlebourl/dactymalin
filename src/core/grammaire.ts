@@ -22,10 +22,10 @@ export const EXERCICES_GRAMMAIRE: readonly { id: IdExercice; titre: string; cons
 ];
 
 export type Categorie = 'passe' | 'present' | 'futur';
-export type PhraseGrammaire = { phrase: string; categorie: Categorie };
+export type PhraseGrammaire = { phrase: string; categorie: Categorie; indices?: readonly string[] };
 
 export const PHRASES_PAR_SERIE = 10;
-export const DELAI_SUIVANTE_MS = 1200;
+export const DELAI_SUIVANTE_MS = 2200;
 
 /* Niveaux de l'exercice « temps », cochés au début (même liste que le serveur). */
 export type Niveau = 'marqueurs' | 'imparfait' | 'passe_compose';
@@ -45,7 +45,10 @@ async function demander(niveaux: readonly Niveau[]): Promise<PhraseGrammaire | n
     if (typeof p.phrase !== 'string' || !['passe', 'present', 'futur'].includes(p.categorie ?? '')) {
       return null;
     }
-    return p as PhraseGrammaire;
+    const indices = Array.isArray(p.indices)
+      ? p.indices.filter((indice) => typeof indice === 'string')
+      : undefined;
+    return { ...p, ...(p.indices !== undefined ? { indices } : {}) } as PhraseGrammaire;
   } catch {
     return null;
   }

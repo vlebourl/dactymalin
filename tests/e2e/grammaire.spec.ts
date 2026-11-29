@@ -3,7 +3,8 @@ import { ouvrir } from './helpers/app';
 
 const CATS = ['passe', 'present', 'futur'] as const;
 const FILE = Array.from({ length: 22 }, (_, i) => ({
-  phrase: `Phrase numéro ${i + 1} de Maël.`,
+  phrase: i === 0 ? 'Hier, Léa a mangé une pomme.' : `Phrase numéro ${i + 1} de Maël.`,
+  ...(i === 0 ? { indices: ['Hier', 'a mangé'] } : {}),
   categorie: CATS[i % 3],
 }));
 const LIBELLE = { passe: 'Passé', present: 'Présent', futur: 'Futur' };
@@ -59,6 +60,7 @@ test('bonne réponse : retour positif, puis phrase suivante seule', async ({ pag
   await bouton(page, FILE[0].categorie).click();
   // Mode grammaire : « Bravo ! » seul, sans phrase d'encouragement du clavier.
   await expect(page.getByRole('status')).toHaveText('Bravo !');
+  await expect(page.locator('mark')).toHaveText(['Hier', 'a mangé']);
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();
 });
 
@@ -66,7 +68,8 @@ test('mauvaise réponse : la bonne est marquée, « Suivant » passe à la suite
   await versGrammaire(page, file);
   await expect(page.getByText(FILE[0].phrase)).toBeVisible();
   await bouton(page, 'present').click(); // FILE[0] est « passe »
-  await expect(page.getByText("C'était : Passé")).toBeVisible();
+  await expect(page.getByRole('status')).toContainText("C'était : Passé");
+  await expect(page.getByRole('status').locator('mark')).toHaveText(['Hier', 'a mangé']);
   await expect(page.locator('[data-juste="oui"]')).toHaveText(/Passé/);
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();
@@ -116,7 +119,7 @@ test('double-clic rapide : une seule réponse comptée', async ({ page }) => {
 
 test('après Grammaire : le menu propose l’exercice et Changer de mode', async ({ page }) => {
   await versMenu(page, file);
-  await expect(page.getByRole('heading', { name: 'Quel exercice ?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quel thème ?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Passé, présent ou futur ?' })).toBeVisible();
   await page.getByRole('button', { name: 'Changer de mode' }).click();
   await page.waitForSelector('body[data-vue="MODE"]');

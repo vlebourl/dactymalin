@@ -171,7 +171,7 @@ describe('creerGenerateur', () => {
     const { demander, appels } = simule([{ phrase }, { verbes: [{ verbe: 'mange', categorie: 'passe' }] }]);
     // alea à 0 : catégorie passé
     const r = await creerGenerateur(demander, () => 0)();
-    expect(r).toEqual({ phrase, categorie: 'passe' });
+    expect(r).toEqual({ phrase, categorie: 'passe', indices: ['mange'] });
     expect(appels).toHaveLength(2);
   });
 
@@ -265,7 +265,7 @@ describe('creerGenerateur : niveaux', () => {
     };
     // alea à 0 : niveau marqueurs, catégorie passé, marqueur « Hier »
     const r = await creerGenerateur(demander, () => 0)(['marqueurs']);
-    expect(r).toEqual({ phrase: 'Hier, Léa a mangé une pomme.', categorie: 'passe' });
+    expect(r).toEqual({ phrase: 'Hier, Léa a mangé une pomme.', categorie: 'passe', indices: ['Hier', 'a mangé'] });
     expect(appels[0]).toContain('Marqueur de temps : Hier.');
     expect(appels).toHaveLength(3);
   });
@@ -283,7 +283,7 @@ describe('creerGenerateur : niveaux', () => {
     };
     // alea à 0,5 : catégorie présent, marqueur « Maintenant », en fin de phrase
     const r = await creerGenerateur(demander, () => 0.5)(['marqueurs']);
-    expect(r).toEqual({ phrase: 'Léa mange une pomme maintenant.', categorie: 'present' });
+    expect(r).toEqual({ phrase: 'Léa mange une pomme maintenant.', categorie: 'present', indices: ['Maintenant', 'mange'] });
     expect(appels[0]).not.toContain('Marqueur');
     expect(appels[2]).toBe('Léa mange une pomme.');
     expect(appels).toHaveLength(3);

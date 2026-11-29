@@ -1,11 +1,11 @@
 # Grammaire — négation et nombre du groupe nominal
 
-Quatre exercices rejoignent le menu Grammaire. Ils utilisent une banque de questions relue à la main et sont jouables sans clé d’API.
+Le menu Grammaire propose d’abord un thème. Le choix de l’exercice apparaît quand ce thème en propose plusieurs. Quatre exercices rejoignent le menu. Ils utilisent une banque de questions relue à la main et sont jouables sans clé d’API.
 
 | Exercice | Ce que fait l’enfant |
 | --- | --- |
 | Affirmative ou négative ? | Lit une phrase et choisit sa forme. |
-| Mets la phrase à la forme négative | Lit la phrase affirmative et assemble la réponse avec les mots mélangés et les tuiles « ne », « n’ » et « pas ». Une tuile reste de côté. |
+| Mets la phrase à la forme négative | Lit la phrase affirmative et assemble la réponse avec le sujet, le verbe, le complément éventuel et les tuiles « ne », « n’ » et « pas ». Une tuile reste de côté. |
 | Singulier ou pluriel ? | Lit un groupe nominal et choisit son nombre. |
 | Change le nombre | Assemble le groupe nominal dans le nombre demandé. Les tuiles des deux formes sont mélangées. Une forme commune aux deux groupes, comme « souris », n’apparaît qu’une fois. |
 
@@ -17,6 +17,7 @@ Quatre exercices rejoignent le menu Grammaire. Ils utilisent une banque de quest
 
 ## Déroulement
 
-- Dans les exercices à tuiles, l’enfant peut retirer une tuile et modifier sa réponse avant d’appuyer sur « Valider ».
+- Dans les exercices à tuiles, chaque choix rejoint la réponse affichée en texte. L’enfant confirme la réponse complète avec « Valider ».
+- Après la réponse, le jeu souligne les indices utiles : verbe et marqueur de temps, marques de négation, ou déterminant et marques du nombre. En cas d’erreur, les indices figurent dans la correction.
 - Après une erreur, le jeu montre la bonne réponse avec un indice. L’enfant appuie sur « Suivant » pour continuer.
 - Une série contient 10 questions distinctes. Avec « Encore », le jeu épuise d’abord les questions inédites de l’exercice, puis remélange la banque en évitant les doublons dans la série en cours.
