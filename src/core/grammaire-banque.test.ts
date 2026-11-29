@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { assemblerTuiles, BANQUES, tirerSerie } from './grammaire-banque';
 
 test('la négation élidée s’affiche avec son apostrophe et sans espace', () => {
-  expect(assemblerTuiles(['Tom', 'n’', 'écoute', 'pas', 'la', 'radio'], true))
+  expect(assemblerTuiles(['Tom', 'n’', 'écoute', 'pas', 'la radio.']))
     .toBe('Tom n’écoute pas la radio.');
 });
 
@@ -29,7 +29,7 @@ test('chaque transformation admet la réponse attendue avec les tuiles proposée
     for (const question of banque) {
       if (!('tuiles' in question)) throw new Error(question.enonce);
       const restantes = [...question.tuiles];
-      let solution = question.solution.replace(/\.$/, '');
+      let solution = question.solution;
       for (let i = 0; i < question.longueur; i++) {
         const index = restantes.findIndex((tuile) =>
           solution === tuile || solution.startsWith(tuile + ' ') ||
@@ -47,8 +47,13 @@ test('chaque transformation admet la réponse attendue avec les tuiles proposée
 test('les tuiles de négation gardent ensemble le sujet et le complément', () => {
   const question = BANQUES.negation.find(({ enonce }) => enonce === 'La grenouille attrape la mouche.');
   expect(question).toMatchObject({
-    tuiles: ['La grenouille', 'attrape', 'la mouche', 'ne', 'n’', 'pas'],
+    tuiles: ['La grenouille', 'attrape', 'la mouche.', 'ne', 'n’', 'pas'],
     longueur: 5,
+  });
+  const sansComplement = BANQUES.negation.find(({ solution }) => solution.endsWith(' pas.'));
+  expect(sansComplement).toMatchObject({
+    tuiles: expect.arrayContaining(['pas.']),
+    longueur: 4,
   });
 });
 

@@ -19,7 +19,7 @@ export function TuilesGrammaire({
   const [ordre, setOrdre] = useState<number[]>([]);
   const selection = ordre.map((index) => tuiles[index]);
   const complete = ordre.length === question.longueur;
-  const texte = assemblerTuiles(selection, complete && question.enonce.endsWith('.'));
+  const texte = assemblerTuiles(selection);
 
   return (
     <>
