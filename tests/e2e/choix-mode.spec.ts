@@ -34,16 +34,18 @@ test('état en erreur 500 : les exercices en banque restent accessibles', async 
 
 test('sans clé, une phrase peut être classée et corrigée', async ({ page }) => {
   await ouvrirMenuSansTemps(page);
+  await page.evaluate(() => { Math.random = () => 0.999; });
   await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Affirmatif ou négatif ?', exact: true }).click();
   await page.getByRole('button', { name: /Affirmative ou négative/ }).click();
   await expect(page.getByText('Question 1 sur 10')).toBeVisible();
-  const phrase = await page.locator('[data-enonce]').innerText();
-  const negative = /\bpas\b/.test(phrase);
-  await page.getByRole('button', { name: negative ? 'Affirmative' : 'Négative', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText(negative ? 'Négative' : 'Affirmative');
+  await page.getByRole('button', { name: 'Négative', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Affirmative');
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
+  await page.getByRole('button', { name: 'Affirmative', exact: true }).click();
+  await expect(page.locator('[data-enonce] mark')).toHaveText(['n’', 'pas']);
+  await expect(page.getByRole('status')).toHaveText('Négative. « n’ » et « pas » entourent le verbe.');
 });
 
 test('les tuiles groupées composent la réponse au fil des clics', async ({ page }) => {
@@ -56,13 +58,15 @@ test('les tuiles groupées composent la réponse au fil des clics', async ({ pag
   await expect(valider).toBeDisabled();
   await expect(choix.getByRole('button', { name: 'ne', exact: true })).toBeVisible();
   await expect(choix.getByRole('button', { name: 'n’', exact: true })).toBeVisible();
-  const total = await choix.getByRole('button').count();
-  await choix.getByRole('button', { name: 'pas', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('pas');
-  await expect(page.getByRole('group', { name: 'Ta réponse' }).getByRole('button')).toHaveCount(0);
-  for (let i = 1; i < total - 1; i++) await choix.getByRole('button', { disabled: false }).first().click();
+  for (const mot of ['Lina', 'joue', 'pas']) {
+    await choix.getByRole('button', { name: mot, exact: true }).click();
+  }
+  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Lina joue pas');
+  await expect(valider).toBeEnabled();
   await valider.click();
   await expect(page.getByRole('status')).toContainText(/entourent le verbe/);
+  await expect(page.locator('[data-enonce] mark')).toHaveText('joue');
+  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Correction · Lina ne joue pas.');
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
   for (const mot of ['Tom', 'n’', 'écoute', 'pas', 'la radio']) {
@@ -85,7 +89,8 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   await expect(page.locator('mark')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pluriel', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('« le » indique le singulier');
-  await expect(page.getByRole('status').locator('mark')).toHaveText('le');
+  await expect(page.locator('[data-enonce] mark')).toHaveText('le');
+  await expect(page.getByRole('status')).toHaveText('Singulier. « le » indique le singulier.');
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
   await page.getByRole('button', { name: 'Pluriel', exact: true }).click();
@@ -103,6 +108,7 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   }
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page.getByRole('status')).toHaveText('Bravo !');
+  await expect(page.locator('[data-enonce] mark')).toHaveText('le');
   await expect(page.getByRole('group', { name: 'Ta réponse' }).locator('mark')).toHaveText(['les', 's', 's']);
   await expect(page.getByText('Mets le groupe au singulier.')).toBeVisible();
 });

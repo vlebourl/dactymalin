@@ -68,8 +68,8 @@ test('mauvaise réponse : la bonne est marquée, « Suivant » passe à la suite
   await versGrammaire(page, file);
   await expect(page.getByText(FILE[0].phrase)).toBeVisible();
   await bouton(page, 'present').click(); // FILE[0] est « passe »
-  await expect(page.getByRole('status')).toContainText("C'était : Passé");
-  await expect(page.getByRole('status').locator('mark')).toHaveText(['Hier', 'a mangé']);
+  await expect(page.getByRole('status')).toHaveText("C'était : Passé");
+  await expect(page.locator('[data-enonce] mark')).toHaveText(['Hier', 'a mangé']);
   await expect(page.locator('[data-juste="oui"]')).toHaveText(/Passé/);
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();

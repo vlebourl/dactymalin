@@ -25,8 +25,8 @@ export function TuilesGrammaire({
     <>
       <div role="group" aria-label="Ta réponse" className={v.reponseTuiles}>
         <p>
-          {juste
-            ? <IndicesGrammaire texte={texte} indices={question.indices} marques={question.marques} />
+          {terminee
+            ? <>{!juste && 'Correction · '}<IndicesGrammaire texte={question.solution} {...question.indicesSolution} /></>
             : texte || 'Choisis les tuiles dans l’ordre.'}
         </p>
       </div>
@@ -34,7 +34,7 @@ export function TuilesGrammaire({
         {tuiles.map((tuile, index) => (
           <button
             key={index}
-            className={`${u.bouton} ${ordre.includes(index) ? v.tuileUtilisee : ''}`}
+            className={`${u.bouton} ${v.tuileGrammaire} ${ordre.includes(index) ? v.tuileUtilisee : ''}`}
             disabled={terminee || complete || ordre.includes(index)}
             onClick={() => setOrdre([...ordre, index])}
           >
@@ -44,7 +44,7 @@ export function TuilesGrammaire({
       </div>
       <button
         className={`${u.bouton} ${u.primaire}`}
-        disabled={!complete || terminee}
+        disabled={ordre.length === 0 || terminee}
         onClick={() => onValider(texte)}
       >
         Valider

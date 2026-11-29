@@ -171,8 +171,8 @@ export function VGrammaire({
         <p className={v.sousTitre}>
           Phrase {serie.faites + (serie.reponse ? 0 : 1)} sur {PHRASES_PAR_SERIE}
         </p>
-        <p className={v.phraseGrammaire}>
-          {serie.reponse && juste
+        <p className={v.phraseGrammaire} data-enonce>
+          {serie.reponse
             ? <IndicesGrammaire texte={courante.phrase} indices={courante.indices} />
             : courante.phrase}
         </p>
@@ -203,9 +203,7 @@ export function VGrammaire({
           {serie.reponse
             ? juste
               ? 'Bravo !'
-              : <>C'était : {libelle(courante.categorie)}{Boolean(courante.indices?.length) && (
-                  <> · <IndicesGrammaire texte={courante.phrase} indices={courante.indices} /></>
-                )}</>
+              : `C'était : ${libelle(courante.categorie)}`
             : ''}
         </p>
         {serie.reponse && !juste && (
