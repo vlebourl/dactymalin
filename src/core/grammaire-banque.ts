@@ -7,7 +7,7 @@ export type Question = {
   solution: string;
   indices?: readonly string[];
   marques?: readonly string[];
-} & ({ choix: readonly string[] } | { tuiles: readonly string[]; longueur: number });
+} & ({ choix: readonly string[] } | { tuiles: readonly string[]; longueur: number; indicesSolution: { indices?: readonly string[]; marques?: readonly string[] } });
 
 const PHRASES = [
   ['Lina joue.', 'Lina ne joue pas.'],
@@ -212,6 +212,7 @@ const PHRASES = [
   ['La guide explique la migration.', 'La guide n’explique pas la migration.'],
 ] as const;
 
+const MARQUES_NEGATION = ['ne', 'n’', 'pas'];
 const FORMES = ['Affirmative', 'Négative'] as const;
 const QUESTIONS_FORME: readonly Question[] = PHRASES.map(([affirmative, negative], index) => {
   // Chaque phrase de base apparaît une seule fois dans le classement.
@@ -220,7 +221,7 @@ const QUESTIONS_FORME: readonly Question[] = PHRASES.map(([affirmative, negative
     enonce: affirmativeChoisie ? affirmative : negative,
     consigne: 'La phrase est-elle affirmative ou négative ?',
     choix: FORMES,
-    indices: affirmativeChoisie ? [] : ['ne', 'n’', 'pas'],
+    indices: affirmativeChoisie ? [groupesNegation(negative).verbe] : MARQUES_NEGATION,
     solution: affirmativeChoisie ? 'Affirmative' : 'Négative',
     indice: affirmativeChoisie
       ? 'Le verbe ne porte pas les marques de la négation.'
@@ -238,11 +239,14 @@ function mots(texte: string): string[] {
   return texte.replace(/\.$/, '').split(' ');
 }
 
-const QUESTIONS_NEGATION: readonly Question[] = PHRASES.map(([enonce, solution]) => {
-  // La phrase négative relue indique déjà les limites du sujet et du complément.
+function groupesNegation(solution: string) {
   const parties = /^(.*) (?:ne |n’)([^ ]+) pas(?: (.*))?\.$/.exec(solution);
   if (!parties) throw new Error(`Phrase négative mal formée : ${solution}`);
-  const [, sujet, verbe, complement] = parties;
+  return { sujet: parties[1], verbe: parties[2], complement: parties[3] };
+}
+
+const QUESTIONS_NEGATION: readonly Question[] = PHRASES.map(([enonce, solution]) => {
+  const { sujet, verbe, complement } = groupesNegation(solution);
   return {
     enonce,
     consigne: 'Mets la phrase à la forme négative. Une tuile restera de côté.',
@@ -250,7 +254,8 @@ const QUESTIONS_NEGATION: readonly Question[] = PHRASES.map(([enonce, solution])
     tuiles: [sujet, verbe, ...(complement ? [complement] : []), 'ne', 'n’', 'pas'],
     longueur: complement ? 5 : 4,
     indice: indiceNegation(solution),
-    indices: ['ne', 'n’', 'pas'],
+    indices: [verbe],
+    indicesSolution: { indices: MARQUES_NEGATION },
   };
 });
 
@@ -389,7 +394,8 @@ const QUESTIONS_CHANGEMENT: readonly Question[] = GROUPES.flatMap((groupe) =>
       consigne: i === 0 ? 'Mets le groupe au pluriel.' : 'Mets le groupe au singulier.',
       tuiles: [...new Set([...mots(enonce), ...cible])],
       longueur: cible.length,
-      marques: marquesNombre(solution, groupe[0], i === 0),
+      marques: marquesNombre(enonce, groupe[0], i === 1),
+      indicesSolution: { marques: marquesNombre(solution, groupe[0], i === 0) },
       indice: `« ${mots(enonce)[0]} » devient « ${cible[0]} ». Accorde le nom et l’adjectif s’il y en a un.`,
     };
   }),

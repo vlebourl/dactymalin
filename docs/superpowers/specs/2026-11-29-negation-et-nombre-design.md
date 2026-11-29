@@ -17,7 +17,7 @@ Le menu Grammaire propose d’abord un thème. Le choix de l’exercice apparaî
 
 ## Déroulement
 
-- Dans les exercices à tuiles, chaque choix rejoint la réponse affichée en texte. L’enfant confirme la réponse complète avec « Valider ».
-- Après la réponse, le jeu souligne les indices utiles : verbe et marqueur de temps, marques de négation, ou déterminant et marques du nombre. En cas d’erreur, les indices figurent dans la correction.
+- Dans les exercices à tuiles, chaque choix rejoint la réponse affichée en texte. L’enfant peut valider dès la première tuile, même si sa réponse est incomplète.
+- Après la réponse, le jeu souligne les indices utiles : verbe et marqueur de temps, marques de négation, ou déterminant et marques du nombre. Les indices figurent sur l’énoncé d’origine, quelle que soit la réponse. Dans les transformations, la forme correcte et ses marques s’affichent dans la zone de réponse.
 - Après une erreur, le jeu montre la bonne réponse avec un indice. L’enfant appuie sur « Suivant » pour continuer.
 - Une série contient 10 questions distinctes. Avec « Encore », le jeu épuise d’abord les questions inédites de l’exercice, puis remélange la banque en évitant les doublons dans la série en cours.

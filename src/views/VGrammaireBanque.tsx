@@ -27,8 +27,6 @@ export function VGrammaireBanque({
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
 
   const question = serie.questions[position];
-  const choixUnique = question && 'choix' in question;
-  const texteCorrection = choixUnique ? question.enonce : question?.solution;
   const juste = question && reponse === question.solution;
   const suivant = () => {
     setReponse(null);
@@ -58,7 +56,7 @@ export function VGrammaireBanque({
             <p className={v.sousTitre}>Question {position + 1} sur {PHRASES_PAR_SERIE}</p>
             <h1 className={v.titrePetit}>{question.consigne}</h1>
             <p className={v.phraseGrammaire} data-enonce>
-              {juste && choixUnique
+              {reponse !== null
                 ? <IndicesGrammaire texte={question.enonce} indices={question.indices} marques={question.marques} />
                 : question.enonce}
             </p>
@@ -89,11 +87,7 @@ export function VGrammaireBanque({
                 ? question.solution === 'Affirmative'
                   ? `Bravo ! ${question.indice}`
                   : 'Bravo !'
-                : <>
-                    {texteCorrection && <IndicesGrammaire texte={texteCorrection} indices={question.indices} marques={question.marques} />}
-                    {choixUnique ? ` · ${question.solution}. ` : question.solution.endsWith('.') ? ' ' : '. '}
-                    {question.indice}
-                  </>)}
+                : 'choix' in question ? `${question.solution}. ${question.indice}` : question.indice)}
             </p>
             {reponse !== null && !juste && (
               <button className={`${u.bouton} ${u.primaire} ${u.geant}`} onClick={suivant}>
