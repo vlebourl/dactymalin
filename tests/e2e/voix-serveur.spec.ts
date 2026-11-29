@@ -243,7 +243,7 @@ test('le guide des doigts et le choix du clavier parlent avec la voix du serveur
 
   await page.goto('/');
   await page.waitForSelector('body[data-vue="V1"]');
-  await page.getByRole('button', { name: 'Changer' }).click();
+  await page.getByRole('button', { name: 'Changer', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
   await page.getByRole('button', { name: 'Écouter la consigne' }).click();
   await expect.poll(() => lire(page, '__joues')).toEqual(['Appuie sur la touche A']);

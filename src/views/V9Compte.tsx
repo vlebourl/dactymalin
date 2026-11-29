@@ -739,7 +739,7 @@ function Bibliotheque() {
  * La clé Anthropic du foyer, pour le mode grammaire. Elle part au serveur, qui
  * la vérifie puis la garde chiffrée ; elle ne revient jamais ici, seulement
  * ses 4 derniers caractères. Poser ou retirer la clé relit l'état du mode
- * grammaire : le bouton « Changer de mode » de l'accueil suit sans rechargement.
+ * grammaire : l’exercice sur les temps suit sans rechargement.
  */
 function ModeGrammaire() {
   const { rafraichirGrammaire } = useContext(ContexteMode);
@@ -780,7 +780,7 @@ function ModeGrammaire() {
     <>
       <h2 className={v.titrePetit}>Mode grammaire</h2>
       <p className={v.promessePalier}>
-        Les phrases du mode grammaire sont créées par Claude, avec votre clé Anthropic. Elle reste
+        Les phrases de l’exercice sur les temps sont créées par Claude, avec votre clé Anthropic. Elle reste
         sur le serveur, chiffrée, et n’est jamais réaffichée. Fixez une limite de dépense dans la
         console Anthropic.
       </p>

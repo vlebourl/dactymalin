@@ -12,6 +12,7 @@ import { ContexteMode } from './ui/mode';
 import { ChoixMode } from './views/ChoixMode';
 import { Connexion } from './views/Connexion';
 import { VGrammaire } from './views/VGrammaire';
+import { VGrammaireBanque } from './views/VGrammaireBanque';
 import { MenuGrammaire } from './views/MenuGrammaire';
 import { V0Profils } from './views/V0Profils';
 import u from './ui/ui.module.css';
@@ -22,31 +23,28 @@ import './styles/tokens.css';
    changement de joueur. */
 function Joueur({
   compte,
-  grammaire,
+  tempsDisponible,
   rafraichirGrammaire,
 }: {
   compte: Compte;
-  grammaire: boolean;
+  tempsDisponible: boolean;
   rafraichirGrammaire: () => Promise<void>;
 }) {
   const [idProfil, setIdProfil] = useState<string | null>(() => profilInitial());
-  /* Sans grammaire (ou au retour d'un rattachement), on joue l'orthographe
-     d'emblée : aucun écran de plus, comportement d'avant. */
+  /* Sans clé, l’orthographe reste l’entrée directe. « Changer de mode »
+     donne aussi accès aux exercices de grammaire en banque. */
   const [mode, setMode] = useState<'orthographe' | 'grammaire' | null>(() =>
-    grammaire && !retourDeRattachement() ? null : 'orthographe',
+    tempsDisponible && !retourDeRattachement() ? null : 'orthographe',
   );
   /* Exercice de grammaire choisi dans le menu ; null = on est au menu. */
   const [exercice, setExercice] = useState<IdExercice | null>(null);
-  /* La clé vient d'être retirée : plus de grammaire, on revient à
-     l'orthographe. L'inverse (clé posée) ne bascule pas l'enfant de lui-même. */
-  if (!grammaire && mode !== 'orthographe') setMode('orthographe');
   const changerMode = (m: 'orthographe' | 'grammaire' | null) => {
     setExercice(null);
     setMode(m);
   };
   const choisirProfil = (id: string) => {
     setExercice(null);
-    setMode(grammaire ? null : 'orthographe');
+    setMode(tempsDisponible ? null : 'orthographe');
     setIdProfil(id);
   };
   /* Le bandeau est posé ICI, au-dessus du choix du joueur ET du commutateur de
@@ -68,19 +66,30 @@ function Joueur({
             repereVue={exercice ? 'GRAMMAIRE' : 'MENU_GRAMMAIRE'}
           >
             <Garde>
-              {exercice ? (
+              {exercice === 'temps' ? (
                 <VGrammaire
                   changerDeMode={() => changerMode(null)}
                   autreExercice={() => setExercice(null)}
                 />
+              ) : exercice ? (
+                <VGrammaireBanque
+                  key={exercice}
+                  exercice={exercice}
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={() => setExercice(null)}
+                />
               ) : (
-                <MenuGrammaire onChoix={setExercice} changerDeMode={() => changerMode(null)} />
+                <MenuGrammaire
+                  tempsDisponible={tempsDisponible}
+                  onChoix={setExercice}
+                  changerDeMode={() => changerMode(null)}
+                />
               )}
             </Garde>
           </FournisseurApp>
         ) : (
           <ContexteMode.Provider
-            value={{ changerDeMode: grammaire ? () => changerMode(null) : null, rafraichirGrammaire }}
+            value={{ changerDeMode: () => changerMode(null), rafraichirGrammaire }}
           >
             <FournisseurApp idProfil={idProfil} key={idProfil}>
               <Garde>
@@ -99,7 +108,7 @@ function Joueur({
    parent déjà connecté. */
 function Racine() {
   const [compte, setCompte] = useState<Compte | null | undefined>(undefined);
-  const [grammaire, setGrammaire] = useState(false);
+  const [tempsDisponible, setTempsDisponible] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -109,7 +118,7 @@ function Racine() {
          un stockage qu'on est en train de réécrire. Un échec (hors ligne) ne
          doit jamais empêcher de jouer : le cache local prend alors le relais. */
       if (c) await synchroniserProfils().catch(() => {});
-      if (c) setGrammaire(await grammaireDisponible());
+      if (c) setTempsDisponible(await grammaireDisponible());
       setCompte(c);
     })();
   }, []);
@@ -124,7 +133,7 @@ function Racine() {
        joue ? » repartirait sinon avec la bibliothèque de sa session d'avant.
        On ne fait qu'emplir le cache — l'écran la lira au montage. */
     await listesDistantes().catch(() => {});
-    setGrammaire(await grammaireDisponible());
+    setTempsDisponible(await grammaireDisponible());
     setCompte(c);
   };
 
@@ -133,8 +142,8 @@ function Racine() {
   return (
     <Joueur
       compte={compte}
-      grammaire={grammaire}
-      rafraichirGrammaire={async () => setGrammaire(await grammaireDisponible())}
+      tempsDisponible={tempsDisponible}
+      rafraichirGrammaire={async () => setTempsDisponible(await grammaireDisponible())}
     />
   );
 }

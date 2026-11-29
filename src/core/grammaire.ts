@@ -1,6 +1,5 @@
-/* Le serveur a-t-il de quoi fabriquer des phrases (clé d'API présente) ?
-   Toute erreur compte pour « non » : le mode grammaire est un bonus, jamais
-   une condition pour jouer. Rien n'est gardé en cache. */
+/* L’exercice sur les temps demande une clé d’API. Les exercices en banque
+   restent disponibles si le serveur répond « non » ou ne répond pas. */
 export async function grammaireDisponible(): Promise<boolean> {
   try {
     const r = await fetch('/api/grammaire/etat', { signal: AbortSignal.timeout(5_000) });
@@ -13,15 +12,20 @@ export async function grammaireDisponible(): Promise<boolean> {
 
 /* Exercices du mode grammaire : le menu les liste tels quels. Ajouter un
    exercice = une entrée ici (et son id dans IdExercice). */
-export type IdExercice = 'temps';
+export type IdExercice = 'temps' | 'forme' | 'negation' | 'nombre' | 'changement';
 export const EXERCICES_GRAMMAIRE: readonly { id: IdExercice; titre: string; consigne: string }[] = [
   { id: 'temps', titre: 'Passé, présent ou futur ?', consigne: 'Trouve le temps de la phrase.' },
+  { id: 'forme', titre: 'Affirmative ou négative ?', consigne: 'Trouve la forme de la phrase.' },
+  { id: 'negation', titre: 'Mets la phrase à la forme négative', consigne: 'Assemble les mots.' },
+  { id: 'nombre', titre: 'Singulier ou pluriel ?', consigne: 'Trouve le nombre du groupe.' },
+  { id: 'changement', titre: 'Change le nombre', consigne: 'Passe du singulier au pluriel ou l’inverse.' },
 ];
 
 export type Categorie = 'passe' | 'present' | 'futur';
 export type PhraseGrammaire = { phrase: string; categorie: Categorie };
 
 export const PHRASES_PAR_SERIE = 10;
+export const DELAI_SUIVANTE_MS = 1200;
 
 /* Niveaux de l'exercice « temps », cochés au début (même liste que le serveur). */
 export type Niveau = 'marqueurs' | 'imparfait' | 'passe_compose';

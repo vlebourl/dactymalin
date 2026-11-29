@@ -6,27 +6,30 @@ import u from '../ui/ui.module.css';
    Un bouton par exercice de EXERCICES_GRAMMAIRE : seuls les exercices jouables
    figurent ici. */
 export function MenuGrammaire({
+  tempsDisponible,
   onChoix,
   changerDeMode,
 }: {
+  tempsDisponible: boolean;
   onChoix: (id: IdExercice) => void;
   changerDeMode: () => void;
 }) {
   return (
     <div className={v.ecran}>
-      <div className={v.centre}>
+      <div className={`${v.centre} ${v.centreGrammaire}`}>
         <h1 className={v.titre}>Quel exercice ?</h1>
-        {EXERCICES_GRAMMAIRE.map((e) => (
-          <button
-            key={e.id}
-            className={[u.bouton, u.primaire, u.geant].join(' ')}
-            onClick={() => onChoix(e.id)}
-          >
-            <strong>{e.titre}</strong>
-            <br />
-            <span>{e.consigne}</span>
-          </button>
-        ))}
+        <div className={v.menuGrammaire}>
+          {EXERCICES_GRAMMAIRE.filter((e) => e.id !== 'temps' || tempsDisponible).map((e) => (
+            <button
+              key={e.id}
+              className={`${u.bouton} ${v.carteGrammaire}`}
+              onClick={() => onChoix(e.id)}
+            >
+              <strong>{e.titre}</strong>
+              <span>{e.consigne}</span>
+            </button>
+          ))}
+        </div>
         <button className={u.bouton} onClick={changerDeMode}>
           Changer de mode
         </button>

@@ -1,8 +1,7 @@
 import { createContext } from 'react';
 
-/* `changerDeMode` est nul tant que la grammaire n'est pas disponible : l'accueil
-   n'affiche alors aucun bouton de plus. `rafraichirGrammaire` relit l'état
-   après que l'espace parent a posé ou retiré la clé — sans rechargement. */
+/* La clé Anthropic détermine la disponibilité de l’exercice sur les temps.
+   L’espace parent relit cet état après avoir posé ou retiré la clé. */
 export const ContexteMode = createContext<{
   changerDeMode: (() => void) | null;
   rafraichirGrammaire: () => Promise<void>;
