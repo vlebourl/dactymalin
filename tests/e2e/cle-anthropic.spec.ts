@@ -31,7 +31,7 @@ async function versEspaceParent(page: Page, put: { status: number; corps: unknow
 
 const CLE = 'sk-ant-exemple-factice-0000000000ab12';
 
-test('une clé acceptée : « Clé enregistrée », et l’accueil offre « Changer de mode » sans rechargement', async ({ page }) => {
+test('une clé acceptée : « Clé enregistrée », et l’exercice sur les temps apparaît sans rechargement', async ({ page }) => {
   await versEspaceParent(page, { status: 200, corps: { enregistree: true, fin: 'ab12' } });
   const champ = page.getByLabel('Clé Anthropic');
   await expect(champ).toHaveAttribute('type', 'password');
@@ -43,7 +43,9 @@ test('une clé acceptée : « Clé enregistrée », et l’accueil offre « Chan
   await page.getByLabel('Revenir').click();
   await page.getByLabel('Revenir').click();
   await expect(page.locator('body')).toHaveAttribute('data-vue', 'V1');
-  await expect(page.getByRole('button', { name: 'Changer de mode' })).toBeVisible();
+  await page.getByRole('button', { name: 'Changer de mode' }).click();
+  await page.getByRole('button', { name: 'Grammaire' }).click();
+  await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toBeVisible();
 });
 
 test('une clé refusée par Anthropic : le message le dit, rien n’est enregistré', async ({ page }) => {
@@ -63,5 +65,8 @@ test('« Retirer la clé » revient à l’état non enregistré', async ({ page
   await expect(page.getByLabel('Clé Anthropic')).toHaveValue('');
   await page.getByLabel('Revenir').click();
   await page.getByLabel('Revenir').click();
-  await expect(page.getByRole('button', { name: 'Changer de mode' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Changer de mode' }).click();
+  await page.getByRole('button', { name: 'Grammaire' }).click();
+  await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Affirmative ou négative/ })).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  DELAI_SUIVANTE_MS,
   NIVEAUX,
   PHRASES_PAR_SERIE,
   phraseSuivante,
@@ -21,10 +22,6 @@ const CHOIX: { categorie: Categorie; libelle: string }[] = [
   { categorie: 'futur', libelle: 'Futur' },
 ];
 const libelle = (c: Categorie) => CHOIX.find((x) => x.categorie === c)!.libelle;
-
-/* Bonne réponse : la phrase suivante arrive seule après ce délai. Mauvaise :
-   l'enfant a besoin de regarder la bonne réponse, il appuie sur « Suivant ». */
-const DELAI_SUIVANTE_MS = 1200;
 
 const SERIE_VIDE: Serie = { faites: 0, justes: 0, courante: null, reponse: null };
 

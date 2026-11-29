@@ -205,7 +205,7 @@ test('changer de clavier n’efface pas les mots de la liste', async ({ page }) 
   // cet appareil passe au clavier suisse
   await page.getByLabel('Revenir').click();
   await page.getByLabel('Revenir').click();
-  await page.getByRole('button', { name: 'Changer' }).click();
+  await page.getByRole('button', { name: 'Changer', exact: true }).click();
   await page
     .locator('[data-disposition="fr-CH"]')
     .getByRole('button', { name: "C'est celui-là" })
