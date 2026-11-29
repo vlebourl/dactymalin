@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { EXERCICES_GRAMMAIRE, type IdExercice } from '../core/grammaire';
 import v from './vues.module.css';
 import u from '../ui/ui.module.css';
 
-/* Le repère data-vue vient de `repereVue` (FournisseurApp) : ne pas le poser ici.
-   Un bouton par exercice de EXERCICES_GRAMMAIRE : seuls les exercices jouables
-   figurent ici. */
+const THEMES: readonly { titre: string; exercices: readonly IdExercice[] }[] = [
+  { titre: 'Passé, présent ou futur ?', exercices: ['temps'] },
+  { titre: 'Affirmatif ou négatif ?', exercices: ['forme', 'negation'] },
+  { titre: 'Singulier ou pluriel ?', exercices: ['nombre', 'changement'] },
+];
+
 export function MenuGrammaire({
   tempsDisponible,
   onChoix,
@@ -14,22 +18,37 @@ export function MenuGrammaire({
   onChoix: (id: IdExercice) => void;
   changerDeMode: () => void;
 }) {
+  const [theme, setTheme] = useState<(typeof THEMES)[number] | null>(null);
+  const disponibles = EXERCICES_GRAMMAIRE.filter(({ id }) => id !== 'temps' || tempsDisponible);
   return (
     <div className={v.ecran}>
       <div className={`${v.centre} ${v.centreGrammaire}`}>
-        <h1 className={v.titre}>Quel exercice ?</h1>
+        <h1 className={v.titre}>{theme ? 'Quel exercice ?' : 'Quel thème ?'}</h1>
         <div className={v.menuGrammaire}>
-          {EXERCICES_GRAMMAIRE.filter((e) => e.id !== 'temps' || tempsDisponible).map((e) => (
+          {theme ? disponibles.filter(({ id }) => theme.exercices.includes(id)).map((exercice) => (
             <button
-              key={e.id}
+              key={exercice.id}
               className={`${u.bouton} ${v.carteGrammaire}`}
-              onClick={() => onChoix(e.id)}
+              onClick={() => onChoix(exercice.id)}
             >
-              <strong>{e.titre}</strong>
-              <span>{e.consigne}</span>
+              <strong>{exercice.titre}</strong>
+              <span>{exercice.consigne}</span>
             </button>
-          ))}
+          )) : THEMES.map((option) => {
+            const exercices = disponibles.filter(({ id }) => option.exercices.includes(id));
+            if (exercices.length === 0) return null;
+            return (
+              <button
+                key={option.titre}
+                className={`${u.bouton} ${v.carteGrammaire}`}
+                onClick={() => exercices.length === 1 ? onChoix(exercices[0].id) : setTheme(option)}
+              >
+                <strong>{option.titre}</strong>
+              </button>
+            );
+          })}
         </div>
+        {theme && <button className={u.bouton} onClick={() => setTheme(null)}>Autre thème</button>}
         <button className={u.bouton} onClick={changerDeMode}>
           Changer de mode
         </button>

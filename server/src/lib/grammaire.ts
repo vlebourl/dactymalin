@@ -122,7 +122,7 @@ export type Demander = (
   utilisateur: string,
   schema: object,
 ) => Promise<unknown | null>;
-export type PhraseGrammaire = { phrase: string; categorie: Categorie };
+export type PhraseGrammaire = { phrase: string; categorie: Categorie; indices?: readonly string[] };
 export type Generateur = (niveaux?: readonly Niveau[]) => Promise<PhraseGrammaire | null>;
 
 export const PROMPT_GENERATION =
@@ -211,7 +211,12 @@ export function creerGenerateur(
       const controle = await demander(PROMPT_CONTROLE, phrase, SCHEMA_CONTROLE);
       const attendue = CATEGORIE_DU_TEMPS[t.temps];
       if (controleAccepte(phrase, controle, attendue)) {
-        return { phrase: t.enFin ? marqueurEnFin(phrase, t.marqueur!) : phrase, categorie: attendue };
+        const { verbes } = controle as { verbes: { verbe: string }[] };
+        return {
+          phrase: t.enFin ? marqueurEnFin(phrase, t.marqueur!) : phrase,
+          categorie: attendue,
+          indices: [...(t.marqueur ? [t.marqueur] : []), ...verbes.map(({ verbe }) => verbe.trim())],
+        };
       }
     }
     return null;

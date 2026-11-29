@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DELAI_SUIVANTE_MS, PHRASES_PAR_SERIE } from '../core/grammaire';
 import { BANQUES, tirerSerie } from '../core/grammaire-banque';
 import { useApp } from '../state';
+import { IndicesGrammaire } from './IndicesGrammaire';
 import { TuilesGrammaire } from './TuilesGrammaire';
 import { sonItem } from '../ui/son';
 import u from '../ui/ui.module.css';
@@ -26,6 +27,8 @@ export function VGrammaireBanque({
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
 
   const question = serie.questions[position];
+  const choixUnique = question && 'choix' in question;
+  const texteCorrection = choixUnique ? question.enonce : question?.solution;
   const juste = question && reponse === question.solution;
   const suivant = () => {
     setReponse(null);
@@ -54,7 +57,11 @@ export function VGrammaireBanque({
           <>
             <p className={v.sousTitre}>Question {position + 1} sur {PHRASES_PAR_SERIE}</p>
             <h1 className={v.titrePetit}>{question.consigne}</h1>
-            <p className={v.phraseGrammaire} data-enonce>{question.enonce}</p>
+            <p className={v.phraseGrammaire} data-enonce>
+              {juste && choixUnique
+                ? <IndicesGrammaire texte={question.enonce} indices={question.indices} marques={question.marques} />
+                : question.enonce}
+            </p>
             {'choix' in question ? (
               <div className={v.choixGrammaire}>
                 {question.choix.map((choix) => (
@@ -73,13 +80,20 @@ export function VGrammaireBanque({
                 key={position}
                 question={question}
                 terminee={reponse !== null}
+                juste={juste}
                 onValider={valider}
               />
             )}
             <p className={v.retourGrammaire} role="status">
               {reponse !== null && (juste
-                ? 'Bravo !'
-                : `${question.solution}${question.solution.endsWith('.') ? '' : '.'} ${question.indice}`)}
+                ? question.solution === 'Affirmative'
+                  ? `Bravo ! ${question.indice}`
+                  : 'Bravo !'
+                : <>
+                    {texteCorrection && <IndicesGrammaire texte={texteCorrection} indices={question.indices} marques={question.marques} />}
+                    {choixUnique ? ` · ${question.solution}. ` : question.solution.endsWith('.') ? ' ' : '. '}
+                    {question.indice}
+                  </>)}
             </p>
             {reponse !== null && !juste && (
               <button className={`${u.bouton} ${u.primaire} ${u.geant}`} onClick={suivant}>
