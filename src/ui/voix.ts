@@ -4,6 +4,7 @@ import type { Liste } from '../core/listes';
 import { nomDeLettre } from '../core/nomDeLettre';
 import catalogue from '../data/voix-lettres.json';
 import { dire } from './SpeakerButton';
+import { CACHE_VOIX } from '../core/sonsGardes';
 
 /**
  * La VOIX de l'app — le mot d'une dictée (#124), le nom d'une lettre donnée au
@@ -41,21 +42,16 @@ function demanderAuServeur(): Promise<boolean> {
 
 const urlDuMot = (mot: string) => `/api/voix/mot?mot=${encodeURIComponent(mot)}`;
 
-/**
- * Les sons des mots, gardés sur l'appareil. `public/sw.js` connaît ce nom : son
- * ménage des vieux caches l'épargne. Le chiffre change avec la VOIX (modèle ou
- * lenteur de `server/src/lib/voix.ts`), sans quoi l'ancienne resterait servie.
- */
-const CACHE_VOIX = 'tapeavecmoi-voix-v1';
-
 /** `null` sans stockage (contexte non sécurisé, navigation privée) : tout vient alors du réseau. */
 const ouvrirLeCache = (): Promise<Cache | null> =>
   typeof caches === 'undefined' ? Promise.resolve(null) : caches.open(CACHE_VOIX).catch(() => null);
 
 const estUnSon = (r: Response) => r.ok && !!r.headers.get('content-type')?.startsWith('audio/');
 
-/* Les mots dont le son est SUR L'APPAREIL, et la fin du dernier inventaire :
-   c'est ce que lit l'accueil pour ouvrir ou fermer la dictée d'une liste. */
+/* Les sons qui sont SUR L'APPAREIL, par adresse COMPLÈTE — celle que le cache
+   rend, où le navigateur a réécrit l'apostrophe en `%27` — et le fait que le
+   cache a été lu : c'est ce que consulte l'accueil pour ouvrir ou fermer la
+   dictée d'une liste. */
 const surAppareil = new Set<string>();
 let inventaireFait = false;
 let version = 0;
@@ -69,51 +65,91 @@ const sAbonner = (f: () => void) => {
   return () => void abonnes.delete(f);
 };
 
-/**
- * Pause entre deux téléchargements : `/api/voix` accepte 120 requêtes par
- * minute, et il faut en laisser à la dictée qui se joue pendant ce temps.
- */
-const PAUSE_MS = 600;
+const adresseComplete = (adresse: string) => new URL(adresse, location.href).href;
+const estGarde = (mot: string) => surAppareil.has(adresseComplete(urlDuMot(mot)));
 
-let telechargement: Promise<void> = Promise.resolve();
+let inventaire: Promise<Cache | null> | null = null;
+
+/**
+ * Ouvre le cache et lit, UNE fois, ce qu'il contient déjà. L'inventaire ne
+ * dépend d'aucun téléchargement : hors ligne, une liste entièrement gardée
+ * s'ouvre tout de suite, sans attendre que le réseau ait fini d'échouer.
+ */
+function inventorier(): Promise<Cache | null> {
+  inventaire ??= ouvrirLeCache().then(async (cache) => {
+    const gardes = (await cache?.keys().catch(() => [])) ?? [];
+    for (const requete of gardes) surAppareil.add(requete.url);
+    inventaireFait = true;
+    prevenir();
+    return cache;
+  });
+  return inventaire;
+}
+
+async function garder(cache: Cache, adresse: string, son: Response): Promise<void> {
+  await cache.put(adresse, son);
+  surAppareil.add(adresseComplete(adresse));
+  prevenir();
+}
+
+/**
+ * Pause entre deux téléchargements. `/api/voix` accepte 120 requêtes par
+ * minute et PAR COMPTE : à une par seconde, deux appareils de la maison qui se
+ * remplissent en même temps restent dessous, avec de quoi servir le mot que la
+ * dictée demande pendant ce temps. Un refus (429) rendrait ce mot muet.
+ */
+const PAUSE_MS = 1000;
+
+/** Les mots dont le son reste à faire venir, dans l'ordre où ils viendront. */
+let file: string[] = [];
+let enCours = false;
 
 /**
  * Fait venir sur l'appareil les sons de ces mots, UN PAR UN, en arrière-plan.
- * Un mot déjà gardé ne coûte aucune requête. Dès que le réseau ou le serveur
- * fait défaut, on cesse de demander mais on finit l'INVENTAIRE : hors ligne,
- * une liste entièrement gardée doit rester jouable derrière une autre qui ne
- * l'est pas. La prochaine ouverture de l'accueil reprendra où on s'est arrêté.
+ * Un mot déjà gardé ne coûte aucune requête. `dabord` : ces mots passent
+ * devant les autres — ceux de la dictée qui s'ouvre, avant le reste de la
+ * bibliothèque.
  */
-function garderLesSons(mots: string[]): void {
-  telechargement = telechargement.then(async () => {
-    const cache = await ouvrirLeCache();
-    let reseau = cache !== null;
-    for (const mot of new Set(mots)) {
-      if (!cache || surAppareil.has(mot)) continue;
+function garderLesSons(mots: string[], dabord = false): void {
+  const neufs = [...new Set(mots)];
+  file = dabord
+    ? [...neufs, ...file.filter((mot) => !neufs.includes(mot))]
+    : [...file, ...neufs.filter((mot) => !file.includes(mot))];
+  if (enCours) return;
+  enCours = true;
+  void telechargerLaFile();
+}
+
+/**
+ * Dès que le réseau ou le serveur fait défaut, on cesse de demander : la
+ * prochaine ouverture de l'accueil reprendra où on s'est arrêté.
+ */
+async function telechargerLaFile(): Promise<void> {
+  try {
+    const cache = await inventorier();
+    if (!cache) return;
+    for (let mot = file.shift(); mot !== undefined; mot = file.shift()) {
+      if (estGarde(mot)) continue;
       const adresse = urlDuMot(mot);
-      try {
-        if (await cache.match(adresse)) {
-          surAppareil.add(mot);
-          prevenir();
-          continue;
-        }
-        if (!reseau) continue;
-        const r = await fetch(adresse);
-        if (estUnSon(r)) {
-          await cache.put(adresse, r);
-          surAppareil.add(mot);
-          prevenir();
-          await new Promise((ok) => setTimeout(ok, PAUSE_MS));
-        } else if (r.status !== 404) {
-          reseau = false; // 503 sans Piper, 429 au-delà du débit : inutile d'insister
-        }
-      } catch {
-        reseau = false;
+      /* La dictée demande déjà ce son (`direMot`) : on l'attend, elle le garde. */
+      if (sons.has(adresse)) {
+        await sons.get(adresse);
+        if (estGarde(mot)) continue;
+      }
+      const r = await fetch(adresse);
+      if (estUnSon(r)) {
+        await garder(cache, adresse, r);
+        await new Promise((ok) => setTimeout(ok, PAUSE_MS));
+      } else if (r.status !== 404) {
+        return; // 503 sans Piper, 429 au-delà du débit : inutile d'insister
       }
     }
-    inventaireFait = true;
-    prevenir();
-  });
+  } catch {
+    /* réseau coupé, ou écriture refusée (quota plein) */
+  } finally {
+    file = [];
+    enCours = false;
+  }
 }
 
 /**
@@ -140,7 +176,7 @@ export function useVoixDictee(listes: Liste[]): (liste: Liste) => boolean | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cle]);
   return (liste) => {
-    if (serveur || liste.mots.every((mot) => surAppareil.has(mot))) return true;
+    if (serveur || liste.mots.every(estGarde)) return true;
     return serveur === null || !inventaireFait ? null : false;
   };
 }
@@ -185,13 +221,13 @@ function sonDe(adresse: string, garde = false): Promise<string | null> {
 
 /** `garde` : le son d'un MOT, lu sur l'appareil s'il y est, et gardé sinon. */
 async function telecharger(adresse: string, garde: boolean): Promise<Blob | null> {
-  const cache = garde ? await ouvrirLeCache() : null;
+  const cache = garde ? await inventorier() : null;
   const deja = await cache?.match(adresse).catch(() => undefined);
   if (deja) return deja.blob();
   const r = await fetch(adresse);
   if (!estUnSon(r)) return null;
   // l'écriture qui rate (quota plein) ne doit pas coûter le son qu'on tient
-  await cache?.put(adresse, r.clone()).catch(() => {});
+  if (cache) await garder(cache, adresse, r.clone()).catch(() => {});
   return r.blob();
 }
 
@@ -292,12 +328,18 @@ export function sonderLaVoixDuServeur(): void {
 }
 
 /**
- * Fait venir les sons de la liste AVANT que l'enfant n'en ait besoin : une
- * liste enregistrée avant #124, ou un conteneur fraîchement déployé, n'a rien
- * en cache côté serveur, et le premier mot attendrait la synthèse.
+ * Fait venir les sons de la liste AVANT que l'enfant n'en ait besoin : le
+ * deuxième mot ne doit pas attendre que le serveur le synthétise. Ils passent
+ * par la MÊME file que ceux de l'accueil, en tête : demandés tous d'un coup,
+ * par-dessus le téléchargement de la bibliothèque, ils dépasseraient le débit
+ * de la route, et un mot refusé est un mot muet. Sans stockage, il n'y a pas
+ * de file : ils sont gardés en mémoire, comme avant.
  */
 export function prechargerLesMots(mots: string[]): void {
-  for (const mot of mots) void sonDe(urlDuMot(mot), true);
+  void inventorier().then((cache) => {
+    if (cache) garderLesSons(mots, true);
+    else for (const mot of mots) void sonDe(urlDuMot(mot), true);
+  });
 }
 
 /** La lettre sur laquelle l'enfant bute : son nom sera là s'il faut le dire. */

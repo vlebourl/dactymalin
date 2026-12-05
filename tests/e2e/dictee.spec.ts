@@ -22,12 +22,18 @@ const dits = (page: Page) =>
 const joues = (page: Page) =>
   page.evaluate(() => (window as unknown as { __joues: string[] }).__joues);
 
+/** Les sons gardés sur l'appareil, par la fin de leur adresse. */
+const sonsGardes = (page: Page) =>
+  page.evaluate(async () =>
+    (await (await caches.open('tapeavecmoi-voix-v1')).keys()).map((r) => new URL(r.url).search),
+  );
+
 const allumees = (page: Page) => page.locator('[data-etat="cible"]');
 
-async function ouvrirAvecListe(page: Page, sons: boolean, piper = true): Promise<void> {
+async function ouvrirAvecListe(page: Page, sons: boolean, piper = true, mots = ['chat']): Promise<void> {
   if (piper) await voixDuServeur(page);
   await ouvrir(page, 'fr-FR', 3, sons, 'Joueur 1', 'decouverte', 2, 600_000);
-  await creeListe(page, 'Semaine 12', ['chat']);
+  await creeListe(page, 'Semaine 12', mots);
   await page.reload();
   await page.waitForSelector('body[data-vue="V1"]');
 }
@@ -181,14 +187,10 @@ test('sans les sons de Piper, la dictée est fermée, avec un mot pour le parent
    se joue ensuite sans que le serveur réponde. */
 test("les sons gardés sur l'appareil font parler la dictée sans le serveur", async ({ page }) => {
   await espionnerLaVoix(page, 'absente');
-  await ouvrirAvecListe(page, true);
-  await expect
-    .poll(() =>
-      page.evaluate(async () =>
-        (await (await caches.open('tapeavecmoi-voix-v1')).keys()).map((r) => new URL(r.url).search),
-      ),
-    )
-    .toEqual(['?mot=chat']);
+  /* « l'eau » : le mot que le navigateur disait mal, et une apostrophe que le
+     cache réécrit en `%27` — le son gardé doit se retrouver malgré elle. */
+  await ouvrirAvecListe(page, true, true, ["l'eau"]);
+  await expect.poll(() => sonsGardes(page)).toEqual(['?mot=l%27eau']);
 
   // le serveur ne répond plus : ni son état, ni aucun mot
   await page.unroute('**/api/voix/etat');
@@ -202,7 +204,46 @@ test("les sons gardés sur l'appareil font parler la dictée sans le serveur", a
   await page.waitForSelector('body[data-vue="V1"]');
 
   await page.getByRole('button', { name: 'En dictée' }).click();
-  await expect.poll(() => joues(page)).toEqual(['chat']);
+  await expect.poll(() => joues(page)).toEqual(["l'eau"]);
   await expect(page.getByText('La voix de la dictée n’est pas encore')).toHaveCount(0);
   expect(demandes.filter((u) => u.includes('/mot'))).toEqual([]);
+});
+
+/* La route de la voix accepte 120 requêtes par minute et par compte. Demander
+   d'un coup tous les sons de la dictée qui s'ouvre, par-dessus le téléchargement
+   de la bibliothèque, la faisait refuser — et un mot refusé est un mot muet. */
+test("ouvrir une dictée ne demande pas tous ses sons d'un coup", async ({ page }) => {
+  await espionnerLaVoix(page, 'presente');
+  await page.route('**/api/voix/etat', (r) => r.fulfill({ json: { disponible: true } }));
+  let enVol = 0;
+  let plusHaut = 0;
+  await page.route('**/api/voix/mot*', async (r) => {
+    plusHaut = Math.max(plusHaut, ++enVol);
+    await new Promise((ok) => setTimeout(ok, 150));
+    enVol--;
+    await r.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from('RIFF') });
+  });
+  await ouvrir(page, 'fr-FR', 3, true, 'Joueur 1', 'decouverte', 2, 600_000);
+  await creeListe(page, 'Semaine 12', ['chat', 'lune', 'midi', 'porte']);
+  await page.reload();
+  await page.waitForSelector('body[data-vue="V1"]');
+  await page.getByRole('button', { name: 'En dictée' }).click();
+
+  await expect.poll(async () => (await sonsGardes(page)).length, { timeout: 15_000 }).toBe(4);
+  // au plus le mot que la dictée dit et celui que la file fait venir
+  expect(plusHaut).toBeLessThanOrEqual(2);
+});
+
+/* L'adresse d'un son porte le MOT qu'il dit : les sons sont une copie de la
+   bibliothèque du compte, et le compte suivant sur cet appareil n'a rien à
+   savoir des mots de la famille d'avant. */
+test('les sons gardés partent avec le compte', async ({ page }) => {
+  await espionnerLaVoix(page, 'presente');
+  await ouvrirAvecListe(page, true);
+  await expect.poll(() => sonsGardes(page)).toEqual(['?mot=chat']);
+
+  // la session n'a plus cours : le portail reprend la main
+  await page.context().clearCookies();
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => caches.has('tapeavecmoi-voix-v1'))).toBe(false);
 });

@@ -12,8 +12,9 @@ import { basename, join } from 'node:path';
  * étirant le son.
  *
  * Piper n'existe QUE dans l'image : en développement, en CI et dans les tests,
- * `creerSynthese` rend `null`, la route répond 503 et le client retombe sur la
- * voix du navigateur. Rien d'autre n'a besoin de savoir que Piper existe.
+ * `creerSynthese` rend `null`, la route répond 503 et le client n'ouvre la
+ * dictée que s'il a déjà les sons. Rien d'autre n'a besoin de savoir que Piper
+ * existe.
  */
 
 /**
@@ -25,8 +26,8 @@ export const LENTEUR_DICTEE = 1.35;
 /**
  * Synthèses en attente au-delà desquelles on REFUSE : trois listes pleines.
  * `/api/listes` n'a pas de limite de débit, et une boucle de listes de mots
- * aléatoires ferait attendre les vrais enfants derrière elle. Le client a son
- * repli ; un refus ne coûte qu'un mot dit par le navigateur.
+ * aléatoires ferait attendre les vrais enfants derrière elle. Un refus ne
+ * coûte qu'un mot à redemander : le client ne garde pas un échec.
  */
 export const FILE_MAX = 300;
 

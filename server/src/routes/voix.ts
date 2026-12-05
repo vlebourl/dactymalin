@@ -8,7 +8,7 @@ import { limiterDebit } from '../lib/debit';
 import { LENTEUR_CONSIGNE, type Synthese } from '../lib/voix';
 import { estUneConsigne } from '../../../src/core/consignes';
 
-/** Un son, ou 503 : sans Piper ou synthèse en échec, le client a son repli. */
+/** Un son, ou 503 : sans Piper ou synthèse en échec. Le mot d'une dictée reste alors muet. */
 function rendreLeSon(c: Context, son: Buffer | null) {
   if (!son) return c.json({ erreur: 'voix indisponible', code: 'VOIX_INDISPONIBLE' }, 503);
   return c.body(new Uint8Array(son), 200, {
@@ -22,7 +22,7 @@ function rendreLeSon(c: Context, son: Buffer | null) {
 
 /**
  * La voix de la dictée (#124). Sans Piper, `synthese` est `null` : `/etat` le
- * dit, `/mot` répond 503, et le client retombe sur la voix du navigateur.
+ * dit, `/mot` répond 503, et le client n'ouvre la dictée que s'il a déjà les sons.
  */
 export function routesVoix(base: Base, auth: Auth, synthese: Synthese | null) {
   const app = new Hono<AvecCompte>();

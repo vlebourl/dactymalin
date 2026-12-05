@@ -42,7 +42,8 @@ const schema = z.object({
   /**
    * Voix de la dictée (#124) : le binaire Piper et son modèle. Posés par le
    * `Dockerfile`, donc présents en production sans rien configurer ; absents
-   * partout ailleurs, et la dictée parle alors avec la voix du navigateur.
+   * partout ailleurs, et la dictée ne s'ouvre alors que sur un appareil qui a
+   * déjà ses sons.
    */
   PIPER_BIN: z.string().min(1).optional(),
   PIPER_MODELE: z.string().min(1).optional(),
