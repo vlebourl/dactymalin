@@ -1,17 +1,24 @@
 import type { Page } from '@playwright/test';
 
-export async function espionnerLaVoix(page: Page, voix: 'presente' | 'absente' | 'differee'): Promise<void> {
+/**
+ * Piper n'existe que dans l'image de production : ses routes sont jouées par
+ * le harnais. La dictée n'a pas d'autre voix, donc sans cet appel elle est
+ * fermée — le serveur de test répond « pas de voix ».
+ */
+export async function voixDuServeur(page: Page): Promise<void> {
+  await page.route('**/api/voix/etat', (r) => r.fulfill({ json: { disponible: true } }));
+  await page.route('**/api/voix/mot*', (r) =>
+    r.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from('RIFF') }),
+  );
+}
+
+export async function espionnerLaVoix(page: Page, voix: 'presente' | 'absente'): Promise<void> {
   await page.addInitScript((regime) => {
     const francaise = { lang: 'fr-FR', name: 'Voix de test' };
     const voixConnues = regime === 'presente' ? [francaise] : [];
-    const ecouteurs: Array<() => void> = [];
     const dits: Array<{ texte: string; debit: number }> = [];
     const w = window as unknown as Record<string, unknown>;
     w.__dits = dits;
-    w.__voixArrive = () => {
-      voixConnues.push(francaise);
-      for (const f of ecouteurs) f();
-    };
     /* Une vraie `SpeechSynthesisUtterance` refuse une voix qui n'en est pas
        une : la phrase est remplacée avec la synthèse. */
     w.SpeechSynthesisUtterance = class {
@@ -26,12 +33,12 @@ export async function espionnerLaVoix(page: Page, voix: 'presente' | 'absente' |
         getVoices: () => voixConnues,
         speak: (p: { text: string; rate: number }) => dits.push({ texte: p.text, debit: p.rate }),
         cancel: () => {},
-        addEventListener: (_: string, f: () => void) => ecouteurs.push(f),
+        addEventListener: () => {},
         removeEventListener: () => {},
       },
     });
-    /* Les noms de lettre sont des fichiers Piper (#139), joués depuis la
-       mémoire (`blob:`) : l'élément porte le nom qu'il dit. Rien n'est joué. */
+    /* Les mots de dictée et les noms de lettre sont des sons Piper, joués
+       depuis la mémoire (`blob:`) : l'élément porte ce qu'il dit. Rien n'est joué. */
     const joues: string[] = [];
     w.__joues = joues;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
