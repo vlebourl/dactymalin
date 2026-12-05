@@ -9,9 +9,9 @@ import { readFileSync } from 'node:fs';
  * On ne retient donc que ce qui est VRAI au moment où le serveur répond :
  *
  * - `SOURCE_COMMIT`, que Coolify pose dans l'environnement du CONTENEUR au
- *   démarrage. Elle n'atteint PAS le `docker build` — Coolify n'émet un
- *   `--build-arg` que pour les variables déclarées de l'application — donc on
- *   la lit à l'exécution. Y figer un SHA au moment où l'image est écrite
+ *   démarrage. L'image, elle, est construite dans la CI avant que Coolify
+ *   n'intervienne — donc on la lit à l'exécution. Y figer un SHA au moment où
+ *   l'image est écrite
  *   donnerait un identifiant qui a l'air juste en mentant, pire que « 0.1.0 ».
  * - l'instant de démarrage du processus. C'est LUI qui distingue deux
  *   constructions successives du même code : le cache de couches Docker rend

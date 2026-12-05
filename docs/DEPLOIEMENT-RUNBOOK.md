@@ -12,9 +12,19 @@ en production part quand la release est publiée.
 Un service de déploiement, hors de ce dépôt, lit toutes les trois minutes les
 releases publiques du dépôt. Il prend la plus récente (ni brouillon, ni
 préversion), vérifie que le workflow `Vérifications` (types, tests, e2e,
-build) est vert sur son commit après un push sur `main`, puis appelle l'API
-Coolify. Coolify reconstruit alors l'image depuis le `Dockerfile` et remplace
-le conteneur ; celui-ci sauvegarde la base, migre, puis démarre.
+build, image) est vert sur son commit après un push sur `main`, puis appelle
+l'API Coolify. Coolify télécharge alors l'image de ce commit et remplace le
+conteneur ; celui-ci sauvegarde la base, migre, puis démarre.
+
+**L'image n'est pas construite sur la machine de Coolify.** Le workflow
+`Vérifications` la construit depuis le `Dockerfile` de la racine à chaque
+commit de `main` et la publie sous `ghcr.io/vlebourl/dactymalin:<SHA>`. Coolify
+« construit » `deploy/Dockerfile`, qui ne contient qu'un `FROM` vers cette
+image. Construire sur la machine qui sert le site le ralentissait pendant tout
+le déploiement (5 décembre 2026). Deux réglages de l'application Coolify en
+dépendent : l'emplacement du Dockerfile (`/deploy/Dockerfile`) et « Include
+Source Commit in Build », qui passe le SHA à ce `FROM`. Pour revenir à la
+construction sur place : vider l'emplacement du Dockerfile.
 
 La release doit donc désigner un commit qui a été la tête de `main` : le
 commit de fusion d'une PR convient. Pour changer de commit, publier une
@@ -58,10 +68,9 @@ l'instant de démarrage du processus — c'est lui qui change même quand on
 reconstruit deux fois le même code. La même ligne s'affiche en pied de l'écran
 des réglages, pour l'adulte qui a l'appareil sous les yeux.
 
-`SOURCE_COMMIT` n'atteint **pas** le `docker build` : Coolify n'émet un
-`--build-arg` que pour les variables déclarées de l'application (vérifié dans la
-commande `docker build` des logs de déploiement). Toute date inscrite dans
-l'image serait par ailleurs figée par le cache de couches. D'où la lecture à
+L'image est construite dans la CI, avant que Coolify n'intervienne : elle ne
+peut pas porter le SHA que Coolify déploie, et toute date inscrite dans
+l'image serait figée par le cache de couches. D'où la lecture à
 l'exécution : un identifiant qui a l'air juste en mentant serait pire que le
 `0.1.0` d'avant (#105).
 
