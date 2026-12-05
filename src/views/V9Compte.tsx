@@ -54,6 +54,7 @@ import { progressionDe } from '../core/storage';
 import { useApp, useEnvoi } from '../state';
 import { ContexteMode } from '../ui/mode';
 import { FlecheRetour } from '../ui/Icones';
+import { accorder } from '../ui/typo';
 import v from './vues.module.css';
 import u from '../ui/ui.module.css';
 
@@ -75,7 +76,7 @@ const refusDePrenom = (prenom: string): string | null =>
   prenomValide(prenom)
     ? null
     : prenom.trim().length === 0
-      ? 'Écrivez le prénom de l’enfant : un profil ne peut pas être sans nom.'
+      ? "Écrivez le prénom de l'enfant : un profil ne peut pas être sans nom."
       : `Ce prénom est trop long : ${PRENOM_MAX} lettres au maximum.`;
 
 /**
@@ -460,7 +461,7 @@ function MethodesDeConnexion({ google }: { google: boolean | null }) {
       <>
         <h2 className={v.titrePetit}>Comment on se connecte</h2>
         <p className={v.erreurCompte} role="alert">
-          Impossible de lire les méthodes de connexion de ce compte pour l’instant. Rouvrez cet
+          Impossible de lire les méthodes de connexion de ce compte pour l'instant. Rouvrez cet
           écran une fois le réseau revenu.
         </p>
       </>
@@ -495,7 +496,7 @@ function MethodesDeConnexion({ google }: { google: boolean | null }) {
           role={retour.reussi ? 'status' : 'alert'}
         >
           {retour.reussi
-            ? 'Google est rattaché à ce compte. Vous pouvez désormais ouvrir le compte par l’une ou l’autre méthode.'
+            ? "Google est rattaché à ce compte. Vous pouvez désormais ouvrir le compte par l'une ou l'autre méthode."
             : messageDEchecRattachement({ statut: 400, code: motifDeRefus(retour.motif) })}
         </p>
       )}
@@ -635,14 +636,14 @@ function LigneObservation({ parcours }: { parcours: IdParcours }) {
     <li className={v.ligneObservation}>
       <b>{NOM_PARCOURS[parcours]}</b>
       <span className={v.chiffresObservation} data-observation={parcours}>
-        Étape {etape} · {leconsDeLEtape(serie, etape)} leçon(s) sur cette étape ·{' '}
+        Étape {etape} · {accorder(leconsDeLEtape(serie, etape), 'leçon')} sur cette étape ·{' '}
         {serie.lecons.length} au total
         {/* Tronqué, jamais arrondi au-dessus : à 14,6 mots/min, afficher « 15 »
             à côté d'un conseil de passage qui ne s'affiche pas se contredit. */}
         {mpm != null && ` · ${Math.floor(mpm)} mots/min`}
         {juste != null && ` · ${Math.round(juste * 100)} % de frappes justes`}
         {barreau != null && ` · aide poussée sur ${Math.round(barreau * 100)} % des lettres`}
-        {cumul != null && ` (sur ${cumulees} leçon(s))`}
+        {cumul != null && ` (sur ${accorder(cumulees, 'leçon')})`}
       </span>
       {v7_5 && (
         <span className={v.alerteObservation} role="status" data-alerte="barreau3">
@@ -989,12 +990,12 @@ export function V9Compte() {
                      file pour plus tard. */
                   `Hors ligne. ${
                     file === 0
-                      ? 'Rien n’attend d’être envoyé.'
-                      : `${file} progression(s) partiront au retour du réseau.`
+                      ? "Rien n'attend d'être envoyé."
+                      : `${accorder(file, 'progression')} ${file > 1 ? 'partiront' : 'partira'} au retour du réseau.`
                   } Les listes déjà connues restent jouables ; les modifier demande le réseau.`
                 : file === 0
                   ? 'Toutes les progressions sont synchronisées.'
-                  : `${file} progression(s) en attente d'envoi.`}
+                  : `${accorder(file, 'progression')} en attente d'envoi.`}
             </p>
 
             <h2 className={v.titrePetit}>Nos enfants</h2>

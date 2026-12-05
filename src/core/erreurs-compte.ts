@@ -104,7 +104,7 @@ export function messageDEchecListe(erreur: unknown): string {
      quelque chose au moment de préparer la dictée du lundi. Rien n'est mis en
      file d'attente, donc rien ne partira tout seul : il faut revenir. */
   if (statut === undefined) {
-    return 'Hors ligne : une liste se prépare avec le réseau. Rien n’est perdu — reprenez une fois reconnecté.';
+    return "Hors ligne : une liste se prépare avec le réseau. Rien n'est perdu — reprenez une fois reconnecté.";
   }
 
   switch (code) {
@@ -135,7 +135,7 @@ export function messageDEchecCompte(erreur: unknown): string {
        que le serveur a supprimé : on ne sait pas de quel côté la coupure a eu
        lieu. On dit ce qu'on sait — la réponse n'est pas arrivée — et ce qu'il
        faut faire pour le vérifier. */
-    return "La suppression n’a pas pu être confirmée : le serveur n’a pas répondu. Vérifiez la connexion à Internet, puis rouvrez cet écran pour voir où en est le compte.";
+    return "La suppression n'a pas pu être confirmée : le serveur n'a pas répondu. Vérifiez la connexion à Internet, puis rouvrez cet écran pour voir où en est le compte.";
   }
   return parDefaut(statut, 'La session a expiré : reconnectez-vous, puis recommencez.');
 }
@@ -158,9 +158,9 @@ export function messageDErreurGoogle(code: string | null | undefined): string | 
        la méthode par laquelle il a commencé. Il se connecte comme d'habitude,
        puis rattache Google depuis l'espace parent — un geste qui exige d'être
        déjà dans le compte, et c'est précisément ce qui le rend sûr. */
-    return "Cette adresse a déjà un compte avec mot de passe. Connectez-vous avec ce mot de passe, puis rattachez Google depuis l’espace parent : par sécurité, les deux ne sont jamais reliés automatiquement.";
+    return "Cette adresse a déjà un compte avec mot de passe. Connectez-vous avec ce mot de passe, puis rattachez Google depuis l'espace parent : par sécurité, les deux ne sont jamais reliés automatiquement.";
   }
-  return "La connexion avec Google n’a pas abouti. Réessayez, ou utilisez une adresse et un mot de passe.";
+  return "La connexion avec Google n'a pas abouti. Réessayez, ou utilisez une adresse et un mot de passe.";
 }
 
 /**
@@ -181,7 +181,7 @@ export function messageDEchecRattachement(erreur: unknown): string {
   const { statut, code } = (erreur ?? {}) as Echec;
 
   if (statut === undefined) {
-    return 'Le serveur n’a pas répondu : rien n’a changé. Vérifiez la connexion à Internet, puis réessayez.';
+    return "Le serveur n'a pas répondu : rien n'a changé. Vérifiez la connexion à Internet, puis réessayez.";
   }
   if (code === 'EMAIL_DOES_NOT_MATCH') {
     return 'Ce compte Google porte une autre adresse. Le rattachement demande le compte Google de la même adresse que celle-ci.';

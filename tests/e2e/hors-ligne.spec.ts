@@ -222,7 +222,7 @@ test('hors ligne, créer une liste est refusé et dit pourquoi', async ({ page, 
      `getByRole('alert')` nu finirait par pointer ailleurs sans qu'on le voie. */
   const refus = page.getByRole('alert').filter({ hasText: 'Hors ligne' });
   await expect(refus).toContainText(/Hors ligne/);
-  await expect(refus).toContainText(/rien n’est perdu/i);
+  await expect(refus).toContainText(/rien n'est perdu/i);
 
   /* La file porte TOUJOURS la seule progression jouée plus haut, et rien de
      plus : la création refusée ne s'y est pas glissée pour partir toute seule

@@ -124,7 +124,7 @@ describe('messageDEchecCompte', () => {
   /* Il ne jure PAS que rien n'a été supprimé : si le réseau tombe après que le
      serveur a agi, personne ne le sait de ce côté-ci. Il dit ce qu'on sait. */
   it('hors ligne, il dit que la suppression n’est pas confirmée', () => {
-    expect(messageDEchecCompte({})).toMatch(/n’a pas pu être confirmée/i);
+    expect(messageDEchecCompte({})).toMatch(/n'a pas pu être confirmée/i);
     expect(messageDEchecCompte({})).toMatch(/Internet/i);
     expect(messageDEchecCompte({})).not.toMatch(/^Rien n/);
   });

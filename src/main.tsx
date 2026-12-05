@@ -38,12 +38,20 @@ function Joueur({
   );
   /* Exercice de grammaire choisi dans le menu ; null = on est au menu. */
   const [exercice, setExercice] = useState<IdExercice | null>(null);
+  /* Le dernier exercice quitté : le menu se rouvre sur sa liste. */
+  const [quitte, setQuitte] = useState<IdExercice | null>(null);
+  const autreExercice = () => {
+    setQuitte(exercice);
+    setExercice(null);
+  };
   const changerMode = (m: 'orthographe' | 'grammaire' | null) => {
     setExercice(null);
+    setQuitte(null);
     setMode(m);
   };
   const choisirProfil = (id: string) => {
     setExercice(null);
+    setQuitte(null);
     setMode(tempsDisponible ? null : 'orthographe');
     setIdProfil(id);
   };
@@ -69,18 +77,19 @@ function Joueur({
               {exercice === 'temps' ? (
                 <VGrammaire
                   changerDeMode={() => changerMode(null)}
-                  autreExercice={() => setExercice(null)}
+                  autreExercice={autreExercice}
                 />
               ) : exercice ? (
                 <VGrammaireBanque
                   key={exercice}
                   exercice={exercice}
                   changerDeMode={() => changerMode(null)}
-                  autreExercice={() => setExercice(null)}
+                  autreExercice={autreExercice}
                 />
               ) : (
                 <MenuGrammaire
                   tempsDisponible={tempsDisponible}
+                  depuis={quitte}
                   onChoix={setExercice}
                   changerDeMode={() => changerMode(null)}
                 />

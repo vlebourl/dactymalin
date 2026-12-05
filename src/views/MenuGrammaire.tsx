@@ -12,15 +12,25 @@ const THEMES: readonly { titre: string; exercices: readonly IdExercice[] }[] = [
 
 export function MenuGrammaire({
   tempsDisponible,
+  depuis,
   onChoix,
   changerDeMode,
 }: {
   tempsDisponible: boolean;
+  /** L'exercice que l'enfant vient de quitter, s'il y en a un. */
+  depuis?: IdExercice | null;
   onChoix: (id: IdExercice) => void;
   changerDeMode: () => void;
 }) {
-  const [theme, setTheme] = useState<(typeof THEMES)[number] | null>(null);
   const disponibles = EXERCICES_GRAMMAIRE.filter(({ id }) => id !== 'temps' || tempsDisponible);
+  /* « Autre exercice » ramène à la liste d'où l'enfant est parti, pas deux
+     écrans plus haut : il choisit l'exercice voisin en un geste. Un thème à un
+     seul exercice n'a pas de liste — on revient alors aux thèmes. */
+  const [theme, setTheme] = useState<(typeof THEMES)[number] | null>(() => {
+    const quitte = depuis && THEMES.find((t) => t.exercices.includes(depuis));
+    if (!quitte) return null;
+    return disponibles.filter(({ id }) => quitte.exercices.includes(id)).length > 1 ? quitte : null;
+  });
   return (
     <div className={v.ecran}>
       <div className={`${v.centre} ${v.centreGrammaire}`}>

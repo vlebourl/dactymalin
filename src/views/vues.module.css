@@ -1394,7 +1394,7 @@
 
 /* #63 — ce que le parent lit des mesures. Un signal à agir, pas une erreur :
    il se distingue du texte courant par un liseré à gauche et non par du rouge,
-   qui reste banni de toute l'app. */
+   réservé au verdict des exercices de grammaire. */
 .alerteObservation {
   margin: 0;
   padding: 8px 12px;
@@ -1651,7 +1651,7 @@
 }
 
 .indiceGrammaire {
-  background: var(--teal-pale-forte);
+  background: var(--vert-pale);
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 0.1em;
@@ -1674,15 +1674,16 @@
    l'ordre de chargement des feuilles qui tranchait, et `.bouton` reprenait
    son fond crème — la bonne réponse et l'erreur avaient la même couleur. */
 .choixGrammaire button.choixJuste {
-  background: var(--teal-pale-forte);
-  border-color: var(--teal-vif);
+  background: var(--vert-pale);
+  border-color: var(--vert-vif);
   color: var(--encre);
   opacity: 1;
 }
 
 .choixGrammaire button.choixRate {
-  background: var(--orange-pale);
-  border-color: var(--orange-vif);
+  background: var(--rouge-pale);
+  border-color: var(--rouge-vif);
+  color: var(--encre);
   opacity: 1;
 }
 

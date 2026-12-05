@@ -206,6 +206,11 @@ l'exercice.
   - trois gros boutons Passé, Présent et Futur, accessibles au clavier ;
   - **bonne réponse** : un retour positif, en réutilisant les sons, les étoiles
     et les encouragements existants, puis la phrase suivante, déjà préchargée ;
+    *Révisé le 5 décembre 2026 (décisions de Vincent)* : pas d'étoiles en
+    grammaire ; la phrase suivante ne part plus seule, l'enfant appuie sur
+    « Suivant » après chaque réponse, juste ou fausse ; les indices et la
+    réponse sont en vert pâle quand c'est juste, en rouge pâle après une
+    erreur ; « Autre exercice » quitte la série sans confirmation ;
   - **mauvaise réponse** : on montre doucement la bonne réponse, puis on passe à
     la suite. **Décision du builder** : dire ou non *quel* verbe regarder. Il n'y
     a pas d'information fiable sur le verbe dans la réponse actuelle ;

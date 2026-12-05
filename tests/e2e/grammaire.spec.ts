@@ -46,13 +46,15 @@ const finDeSerie = async (page: Page) => {
   for (let i = 0; i < 10; i++) {
     await expect(page.getByText(FILE[i].phrase)).toBeVisible();
     await bouton(page, FILE[i].categorie).click();
+    // juste ou faux, c'est l'enfant qui passe à la suite
+    await page.getByRole('button', { name: 'Suivant' }).click();
     if (i < 9) await expect(page.getByText(FILE[i + 1].phrase)).toBeVisible();
   }
 };
 const bouton = (page: Page, c: keyof typeof LIBELLE) =>
   page.getByRole('button', { name: LIBELLE[c], exact: false });
 
-test('bonne réponse : retour positif, puis phrase suivante seule', async ({ page }) => {
+test('bonne réponse : retour positif en vert, « Suivant » passe à la suite', async ({ page }) => {
   await versGrammaire(page, file);
   await page.waitForSelector('body[data-vue="GRAMMAIRE"]');
   await expect(page.getByText(FILE[0].phrase)).toBeVisible();
@@ -61,6 +63,14 @@ test('bonne réponse : retour positif, puis phrase suivante seule', async ({ pag
   // Mode grammaire : « Bravo ! » seul, sans phrase d'encouragement du clavier.
   await expect(page.getByRole('status')).toHaveText('Bravo !');
   await expect(page.locator('mark')).toHaveText(['Hier', 'a mangé']);
+  // juste : les indices et la réponse sont en vert pâle
+  await expect(page.locator('mark').first()).toHaveCSS('background-color', 'rgb(207, 232, 200)');
+  await expect(page.locator('[data-juste="oui"]')).toHaveCSS('background-color', 'rgb(207, 232, 200)');
+  /* La phrase ne part plus toute seule : l'enfant relit les indices, puis
+     appuie sur « Suivant », qui a déjà le focus. */
+  await expect(page.getByText(FILE[0].phrase)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();
 });
 
@@ -73,11 +83,11 @@ test('mauvaise réponse : la bonne est marquée, « Suivant » passe à la suite
   await expect(indices).toHaveText(['Hier', 'a mangé']);
   await expect(indices.first()).toHaveCSS('background-color', 'rgb(245, 204, 204)');
   await expect(page.locator('[data-juste="oui"]')).toHaveText(/Passé/);
-  /* Le retour se VOIT sur les boutons : la bonne réponse en teal, l'erreur en
-     orange. Ces deux fonds étaient écrasés par celui du bouton ordinaire, et
+  /* Le retour se VOIT sur les boutons : la bonne réponse en vert, l'erreur en
+     rouge. Ces deux fonds étaient écrasés par celui du bouton ordinaire, et
      les trois réponses restaient crème. */
-  await expect(page.locator('[data-juste="oui"]')).toHaveCSS('background-color', 'rgb(185, 213, 208)');
-  await expect(bouton(page, 'present')).toHaveCSS('background-color', 'rgb(244, 227, 209)');
+  await expect(page.locator('[data-juste="oui"]')).toHaveCSS('background-color', 'rgb(207, 232, 200)');
+  await expect(bouton(page, 'present')).toHaveCSS('background-color', 'rgb(245, 204, 204)');
   await expect(bouton(page, 'futur')).toHaveCSS('opacity', '0.5');
   // au clavier, Entrée suffit pour continuer : « Suivant » prend le focus
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeFocused();
@@ -97,6 +107,8 @@ test('série de 10 : score x / 10, puis Encore relance une série', async ({ pag
   for (let i = 0; i < 10; i++) {
     await expect(page.getByText(FILE[i].phrase)).toBeVisible();
     await bouton(page, FILE[i].categorie).click();
+    // juste ou faux, c'est l'enfant qui passe à la suite
+    await page.getByRole('button', { name: 'Suivant' }).click();
     if (i < 9) await expect(page.getByText(FILE[i + 1].phrase)).toBeVisible();
   }
   await expect(page.getByText('10 / 10')).toBeVisible();
@@ -129,9 +141,10 @@ test('double-clic rapide : une seule réponse comptée', async ({ page }) => {
   await versGrammaire(page, file);
   await expect(page.getByText(FILE[0].phrase)).toBeVisible();
   await bouton(page, FILE[0].categorie).dblclick();
+  await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();
-  await expect(page.getByText('Phrase 1 sur 10')).toHaveCount(0);
-  await expect(page.getByText('Phrase 2 sur 10')).toBeVisible();
+  await expect(page.getByText('Question 1 sur 10')).toHaveCount(0);
+  await expect(page.getByText('Question 2 sur 10')).toBeVisible();
 });
 
 test('après Grammaire : le menu propose l’exercice et Changer de mode', async ({ page }) => {

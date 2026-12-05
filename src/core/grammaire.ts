@@ -25,7 +25,6 @@ export type Categorie = 'passe' | 'present' | 'futur';
 export type PhraseGrammaire = { phrase: string; categorie: Categorie; indices?: readonly string[] };
 
 export const PHRASES_PAR_SERIE = 10;
-export const DELAI_SUIVANTE_MS = 2200;
 
 /* Niveaux de l'exercice « temps », cochés au début (même liste que le serveur). */
 export type Niveau = 'marqueurs' | 'imparfait' | 'passe_compose';

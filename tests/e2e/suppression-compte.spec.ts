@@ -71,7 +71,7 @@ test('hors ligne, la suppression est refusée et le dit', async ({ page, context
   await page.getByLabel('Supprimer le compte').click();
   await page.getByRole('button', { name: 'Oui, supprimer le compte' }).click();
 
-  await expect(page.getByText(/n’a pas pu être confirmée/)).toBeVisible();
+  await expect(page.getByText(/n'a pas pu être confirmée/)).toBeVisible();
   // on est toujours dans l'espace parent, pas sur le portail
   await expect(page.locator('body')).toHaveAttribute('data-vue', 'V9');
 

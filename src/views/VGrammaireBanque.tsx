@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { DELAI_SUIVANTE_MS, PHRASES_PAR_SERIE } from '../core/grammaire';
+import { useState } from 'react';
+import { PHRASES_PAR_SERIE } from '../core/grammaire';
 import { BANQUES, tirerSerie } from '../core/grammaire-banque';
 import { useApp } from '../state';
 import { IndicesGrammaire } from './IndicesGrammaire';
@@ -25,8 +25,6 @@ export function VGrammaireBanque({
   const [position, setPosition] = useState(0);
   const [score, setScore] = useState(0);
   const [reponse, setReponse] = useState<string | null>(null);
-  const minuteur = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(minuteur.current), []);
 
   const question = serie.questions[position];
   const juste = question && reponse === question.solution;
@@ -40,7 +38,6 @@ export function VGrammaireBanque({
     if (choix === question.solution) {
       setScore(score + 1);
       sonItem(app.reglages.sons);
-      minuteur.current = window.setTimeout(suivant, DELAI_SUIVANTE_MS);
     }
   };
 
@@ -106,7 +103,7 @@ export function VGrammaireBanque({
             </p>
             {/* Place réservée et focus à l'arrivée : voir VGrammaire. */}
             <div className={v.suiteGrammaire}>
-              {reponse !== null && !juste && (
+              {reponse !== null && (
                 <button className={`${u.bouton} ${u.primaire} ${u.geant}`} autoFocus onClick={suivant}>
                   Suivant
                 </button>
