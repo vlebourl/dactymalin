@@ -130,3 +130,42 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # L'image de production, construite ICI et non sur la machine qui sert le
+  # site : Coolify ne fait plus que la télécharger (`deploy/Dockerfile`).
+  # Seulement sur `main`, après des vérifications vertes. Le service de
+  # déploiement attend la fin de TOUTE cette exécution : une release ne part
+  # donc jamais avant que son image soit publiée.
+  image:
+    name: Image de production
+    needs: verifier
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Se connecter au registre
+        run: echo "$JETON" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        env:
+          JETON: ${{ github.token }}
+
+      # Le constructeur « conteneur » sait garder son cache dans le registre :
+      # une release qui ne touche pas aux dépendances ne refait que la fin.
+      - name: Préparer le constructeur
+        run: docker buildx create --use
+
+      - name: Construire et publier l'image
+        run: |
+          docker buildx build . \
+            --platform linux/amd64 \
+            --tag "$IMAGE:${{ github.sha }}" \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            --cache-from "type=registry,ref=$IMAGE:cache" \
+            --cache-to "type=registry,ref=$IMAGE:cache,mode=max" \
+            --push
