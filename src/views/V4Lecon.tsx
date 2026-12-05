@@ -444,7 +444,12 @@ export function V4Lecon() {
                 progression qui ne bougeait pas (#77). L'entête nomme alors ce
                 qu'il tape, et rien d'autre. */}
             {app.listeJouee ? (
-              <strong className={v.nomListe}>Ta liste : {app.listeJouee.nom}</strong>
+              /* En dictée, l'en-tête le DIT : sans ce mot, rien d'écrit ne
+                 distinguait l'écran d'une liste à recopier — seulement des
+                 tirets, pour qui n'avait pas entendu le mot. */
+              <strong className={v.nomListe}>
+                {e.dictee ? 'Dictée' : 'Ta liste'} : {app.listeJouee.nom}
+              </strong>
             ) : (
               <>
                 <strong>

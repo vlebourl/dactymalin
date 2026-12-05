@@ -1,7 +1,6 @@
 import { IndicesGrammaire } from './IndicesGrammaire';
 import { useEffect, useRef, useState } from 'react';
 import {
-  DELAI_SUIVANTE_MS,
   NIVEAUX,
   PHRASES_PAR_SERIE,
   phraseSuivante,
@@ -14,6 +13,8 @@ import {
 } from '../core/grammaire';
 import { useApp } from '../state';
 import { sonItem } from '../ui/son';
+import { insecables } from '../ui/typo';
+import { BoutonChoix, FinDeSerie } from './PiecesGrammaire';
 import u from '../ui/ui.module.css';
 import v from './vues.module.css';
 
@@ -42,7 +43,6 @@ export function VGrammaire({
   const vues = useRef(new Set<string>());
   /* Phrase d'après, demandée dès qu'une phrase s'affiche. */
   const suivante = useRef<Promise<PhraseGrammaire | null> | null>(null);
-  const minuteur = useRef<number | undefined>(undefined);
 
   const demander = () => (suivante.current ??= phraseSuivante(vues.current, niveaux));
 
@@ -57,8 +57,6 @@ export function VGrammaire({
       setSerie({ ...repart, courante: phrase, reponse: null });
     });
   };
-
-  useEffect(() => () => window.clearTimeout(minuteur.current), []);
 
   const courante = serie.courante;
   useEffect(() => {
@@ -75,10 +73,7 @@ export function VGrammaire({
     const apres = repondre(serie, choix);
     if (apres === serie) return;
     setSerie(apres);
-    if (choix === serie.courante!.categorie) {
-      sonItem(app.reglages.sons);
-      minuteur.current = window.setTimeout(() => avancer(apres), DELAI_SUIVANTE_MS);
-    }
+    if (choix === serie.courante!.categorie) sonItem(app.reglages.sons);
   };
 
   const encore = () => {
@@ -97,7 +92,7 @@ export function VGrammaire({
     return (
       <div className={v.ecran}>
         <div className={v.centre}>
-          <h1 className={v.titre}>Quels niveaux ?</h1>
+          <h1 className={v.titre}>{insecables('Quels niveaux ?')}</h1>
           <div className={v.niveauxGrammaire}>
             {NIVEAUX.map((n) => (
               <label key={n.id} className={v.niveauGrammaire}>
@@ -147,18 +142,12 @@ export function VGrammaire({
     return (
       <div className={v.ecran}>
         <div className={v.centre}>
-          <p className={v.phraseGrammaire}>
-            {serie.justes} / {PHRASES_PAR_SERIE}
-          </p>
-          <button className={[u.bouton, u.primaire, u.geant].join(' ')} onClick={encore}>
-            Encore
-          </button>
-          <button className={u.bouton} onClick={autreExercice}>
-            Autre exercice
-          </button>
-          <button className={u.bouton} onClick={changerDeMode}>
-            Changer de mode
-          </button>
+          <FinDeSerie
+            justes={serie.justes}
+            encore={encore}
+            autreExercice={autreExercice}
+            changerDeMode={changerDeMode}
+          />
         </div>
       </div>
     );
@@ -169,7 +158,7 @@ export function VGrammaire({
     <div className={v.ecran}>
       <div className={v.centre}>
         <p className={v.sousTitre}>
-          Phrase {serie.faites + (serie.reponse ? 0 : 1)} sur {PHRASES_PAR_SERIE}
+          Question {serie.faites + (serie.reponse ? 0 : 1)} sur {PHRASES_PAR_SERIE}
         </p>
         <p className={v.phraseGrammaire} data-enonce>
           {serie.reponse
@@ -178,42 +167,53 @@ export function VGrammaire({
         </p>
         <div className={v.choixGrammaire}>
           {CHOIX.map(({ categorie, libelle: l }) => {
-            const marque = serie.reponse && categorie === courante.categorie;
-            const rate = serie.reponse === categorie && !juste;
             return (
-              <button
+              <BoutonChoix
                 key={categorie}
-                className={[
-                  u.bouton,
-                  u.geant,
-                  marque ? v.choixJuste : '',
-                  rate ? v.choixRate : '',
-                ].join(' ')}
+                etat={
+                  !serie.reponse
+                    ? undefined
+                    : categorie === courante.categorie
+                      ? 'juste'
+                      : serie.reponse === categorie
+                        ? 'rate'
+                        : 'autre'
+                }
                 aria-pressed={serie.reponse === categorie}
-                data-juste={marque ? 'oui' : undefined}
                 onClick={() => choisir(categorie)}
               >
-                {marque ? '✓ ' : rate ? '✗ ' : ''}
                 {l}
-              </button>
+              </BoutonChoix>
             );
           })}
         </div>
         <p className={v.retourGrammaire} role="status">
           {serie.reponse
-            ? juste
-              ? 'Bravo !'
-              : `C'était : ${libelle(courante.categorie)}`
+            ? insecables(juste ? 'Bravo !' : `C'était : ${libelle(courante.categorie)}`)
             : ''}
         </p>
-        {serie.reponse && !juste && (
-          <button
-            className={[u.bouton, u.primaire, u.geant].join(' ')}
-            onClick={() => avancer(serie)}
-          >
-            Suivant
-          </button>
-        )}
+        {/* La place de « Suivant » est réservée : sans elle, toute la colonne
+            remontait à chaque erreur, et le bouton apparaissait là où se
+            trouvait « Autre exercice » l'instant d'avant. Il prend le focus à
+            son arrivée — au clavier, Entrée suffit pour continuer.
+            Juste ou faux, c'est l'ENFANT qui passe à la suite : la question
+            ne part plus toute seule pendant qu'il relit les indices. */}
+        <div className={v.suiteGrammaire}>
+          {serie.reponse && (
+            <button
+              className={[u.bouton, u.primaire, u.geant].join(' ')}
+              autoFocus
+              onClick={() => avancer(serie)}
+            >
+              Suivant
+            </button>
+          )}
+        </div>
+        {/* Sortir en cours de série, comme dans les autres exercices : sans ce
+            bouton, l'enfant restait enfermé jusqu'à la dixième phrase. */}
+        <button className={u.bouton} onClick={autreExercice}>
+          Autre exercice
+        </button>
       </div>
     </div>
   );

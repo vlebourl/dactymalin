@@ -39,7 +39,7 @@ export function V1Accueil() {
     <div className={v.ecran}>
       <header className={v.entete}>
         {changerDeMode ? (
-          <button className={u.bouton} onClick={changerDeMode}>
+          <button className={v.boutonEntete} onClick={changerDeMode}>
             Changer de mode
           </button>
         ) : (
@@ -55,7 +55,7 @@ export function V1Accueil() {
         </button>
       </header>
 
-      <div className={`${v.centre} ${jouables.length > 0 ? v.accueilAvecListes : ''}`}>
+      <div className={`${v.centre} ${v.accueil} ${jouables.length > 0 ? v.accueilAvecListes : ''}`}>
         {/* Le nom est une image : le logo porte une typographie et un jeu de
             couleurs que la police de l'app ne reproduit pas. Il reste dans un
             h1 avec son texte alternatif — la hiérarchie et les lecteurs
@@ -69,7 +69,10 @@ export function V1Accueil() {
         <Keyboard
           id={app.disposition}
           ensemble={ensembleTouches(app.parcours, app.disposition, app.etape)}
-          taille="clamp(13px, 2.7vw, 38px)"
+          /* Bornée par la HAUTEUR aussi : sur un portable large et bas
+             (1366 × 650), la largeur seule donnait un clavier qui poussait le
+             logo sous l'en-tête et le dernier lien hors de l'écran. */
+          taille="clamp(13px, min(2.7vw, 4.4vh), 38px)"
           espace={{ etat: 'ouvert', pouce: 'gauche' }}
         />
 

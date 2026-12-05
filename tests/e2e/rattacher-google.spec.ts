@@ -100,5 +100,5 @@ test('une liste de méthodes illisible ne se déguise pas en compte vide', async
    sans issue, il lui indique le rattachement. */
 test('le refus de connexion Google indique le rattachement', async ({ page }) => {
   await page.goto('/?error=account_not_linked');
-  await expect(page.getByRole('alert')).toContainText(/rattachez Google depuis l’espace parent/i);
+  await expect(page.getByRole('alert')).toContainText(/rattachez Google depuis l'espace parent/i);
 });

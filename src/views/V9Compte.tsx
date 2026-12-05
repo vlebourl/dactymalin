@@ -53,6 +53,8 @@ import { NOM_PARCOURS, PARCOURS, type IdParcours } from '../core/parcours';
 import { progressionDe } from '../core/storage';
 import { useApp, useEnvoi } from '../state';
 import { ContexteMode } from '../ui/mode';
+import { FlecheRetour } from '../ui/Icones';
+import { accorder } from '../ui/typo';
 import v from './vues.module.css';
 import u from '../ui/ui.module.css';
 
@@ -74,7 +76,7 @@ const refusDePrenom = (prenom: string): string | null =>
   prenomValide(prenom)
     ? null
     : prenom.trim().length === 0
-      ? 'Écrivez le prénom de l’enfant : un profil ne peut pas être sans nom.'
+      ? "Écrivez le prénom de l'enfant : un profil ne peut pas être sans nom."
       : `Ce prénom est trop long : ${PRENOM_MAX} lettres au maximum.`;
 
 /**
@@ -92,6 +94,7 @@ function ConfirmationSuppression({
   question,
   surOui,
   focusSurAnnuler = false,
+  libelle = 'Supprimer',
 }: {
   /** Ce qu'on supprime, nommé : il apparaît sur les deux boutons. */
   quoi: string;
@@ -105,6 +108,11 @@ function ConfirmationSuppression({
    * Entrée restée enfoncée ne doit pas suffire à l'accomplir.
    */
   focusSurAnnuler?: boolean;
+  /**
+   * Ce qui est ÉCRIT sur le bouton. Dans une ligne, « Supprimer » suffit : le
+   * nom est juste à côté. Seul au bas du panneau, il doit dire quoi.
+   */
+  libelle?: string;
 }) {
   const [confirme, setConfirme] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -125,7 +133,7 @@ function ConfirmationSuppression({
         aria-label={`Supprimer ${quoi}`}
         onClick={() => setConfirme(true)}
       >
-        Supprimer
+        {libelle}
       </button>
     );
   }
@@ -219,7 +227,7 @@ function LigneEnfant({
   };
 
   return (
-    <li>
+    <li className={v.ligneCompte}>
       <input
         className={v.champNom}
         value={nom}
@@ -316,7 +324,7 @@ function LigneListe({ liste, surChangement }: { liste: Liste; surChangement: () 
   };
 
   return (
-    <li>
+    <li className={v.ligneCompte}>
       <b>{liste.nom}</b>{' '}
       <span className={v.promessePalier}>
         — {liste.mots.length} {liste.mots.length > 1 ? 'mots' : 'mot'}
@@ -324,6 +332,10 @@ function LigneListe({ liste, surChangement }: { liste: Liste; surChangement: () 
       <button
         className={v.petitBouton}
         aria-expanded={ouverte}
+        /* Le nom de la liste est déjà écrit en gras au début de la ligne : le
+           répéter dans le bouton l'allongeait jusqu'à le faire passer à la
+           ligne. Il reste dans le nom ACCESSIBLE, comme pour « Supprimer ». */
+        aria-label={ouverte ? undefined : `Modifier ${liste.nom}`}
         onClick={() => {
           /* Rouvrir repart de ce que le SERVEUR dit, pas d'un brouillon
              abandonné il y a trois clics. */
@@ -333,7 +345,7 @@ function LigneListe({ liste, surChangement }: { liste: Liste; surChangement: () 
           setOuverte((x) => !x);
         }}
       >
-        {ouverte ? 'Fermer' : `Modifier ${liste.nom}`}
+        {ouverte ? 'Fermer' : 'Modifier'}
       </button>{' '}
       <ConfirmationSuppression
         quoi={liste.nom}
@@ -342,7 +354,7 @@ function LigneListe({ liste, surChangement }: { liste: Liste; surChangement: () 
       />
 
       {ouverte && (
-        <div className={v.panneauListe}>
+        <div className={v.editionListe}>
           <input
             className={v.champNom}
             value={nom}
@@ -449,7 +461,7 @@ function MethodesDeConnexion({ google }: { google: boolean | null }) {
       <>
         <h2 className={v.titrePetit}>Comment on se connecte</h2>
         <p className={v.erreurCompte} role="alert">
-          Impossible de lire les méthodes de connexion de ce compte pour l’instant. Rouvrez cet
+          Impossible de lire les méthodes de connexion de ce compte pour l'instant. Rouvrez cet
           écran une fois le réseau revenu.
         </p>
       </>
@@ -484,12 +496,12 @@ function MethodesDeConnexion({ google }: { google: boolean | null }) {
           role={retour.reussi ? 'status' : 'alert'}
         >
           {retour.reussi
-            ? 'Google est rattaché à ce compte. Vous pouvez désormais ouvrir le compte par l’une ou l’autre méthode.'
+            ? "Google est rattaché à ce compte. Vous pouvez désormais ouvrir le compte par l'une ou l'autre méthode."
             : messageDEchecRattachement({ statut: 400, code: motifDeRefus(retour.motif) })}
         </p>
       )}
       <ul className={v.listeProfils}>
-        <li>
+        <li className={v.ligneCompte}>
           <b>Mot de passe</b>{' '}
           <span className={v.promessePalier}>
             {avecMotDePasse
@@ -501,7 +513,7 @@ function MethodesDeConnexion({ google }: { google: boolean | null }) {
                 '— pas encore, et pas encore possible depuis cet écran'}
           </span>
         </li>
-        <li>
+        <li className={v.ligneCompte}>
           <b>Google</b>{' '}
           {avecGoogle ? (
             <span className={v.promessePalier}>— rattaché</span>
@@ -584,9 +596,9 @@ function Observation({ prenom }: { prenom: string | null }) {
 
       {proposerDactylo && (
         <p className={v.alerteObservation} role="status" data-alerte="passage-dactylo">
-          Il tape à 15 mots par minute ou plus en Découverte : c'est le moment de passer à Dactylo,
-          dans les réglages. Plus il attend, plus son index prend l'habitude de balayer toute sa
-          moitié de clavier.
+          {prenom ?? 'Votre enfant'} tape à 15 mots par minute ou plus en Découverte : c'est le
+          moment de passer à Dactylo, dans les réglages. Plus ce passage attend, plus son index
+          prend l'habitude de balayer toute sa moitié de clavier.
         </p>
       )}
 
@@ -624,14 +636,14 @@ function LigneObservation({ parcours }: { parcours: IdParcours }) {
     <li className={v.ligneObservation}>
       <b>{NOM_PARCOURS[parcours]}</b>
       <span className={v.chiffresObservation} data-observation={parcours}>
-        Étape {etape} · {leconsDeLEtape(serie, etape)} leçon(s) sur cette étape ·{' '}
+        Étape {etape} · {accorder(leconsDeLEtape(serie, etape), 'leçon')} sur cette étape ·{' '}
         {serie.lecons.length} au total
         {/* Tronqué, jamais arrondi au-dessus : à 14,6 mots/min, afficher « 15 »
             à côté d'un conseil de passage qui ne s'affiche pas se contredit. */}
         {mpm != null && ` · ${Math.floor(mpm)} mots/min`}
         {juste != null && ` · ${Math.round(juste * 100)} % de frappes justes`}
         {barreau != null && ` · aide poussée sur ${Math.round(barreau * 100)} % des lettres`}
-        {cumul != null && ` (sur ${cumulees} leçon(s))`}
+        {cumul != null && ` (sur ${accorder(cumulees, 'leçon')})`}
       </span>
       {v7_5 && (
         <span className={v.alerteObservation} role="status" data-alerte="barreau3">
@@ -693,28 +705,33 @@ function Bibliotheque() {
         )}
       </ul>
 
-      <input
-        className={v.champNom}
-        value={nom}
-        maxLength={NOM_LISTE_MAX}
-        placeholder="Nom de la liste"
-        aria-label="Nom de la liste"
-        onChange={(e) => {
-          setNom(e.target.value);
-          setEchec(null);
-        }}
-      />
-      <textarea
-        className={v.champMots}
-        aria-label="Les mots de la liste"
-        rows={5}
-        value={mots}
-        placeholder="Un mot par ligne"
-        onChange={(e) => {
-          setMots(e.target.value);
-          setEchec(null);
-        }}
-      />
+      {/* Des étiquettes ÉCRITES : un texte d'exemple disparaît à la première
+          lettre, et le parent ne sait plus quel champ il remplit. */}
+      <label className={v.champEtiquete}>
+        Nom de la liste
+        <input
+          className={v.champNom}
+          value={nom}
+          maxLength={NOM_LISTE_MAX}
+          onChange={(e) => {
+            setNom(e.target.value);
+            setEchec(null);
+          }}
+        />
+      </label>
+      <label className={v.champEtiquete}>
+        Les mots de la liste
+        <textarea
+          className={v.champMots}
+          rows={5}
+          value={mots}
+          placeholder="Un mot par ligne"
+          onChange={(e) => {
+            setMots(e.target.value);
+            setEchec(null);
+          }}
+        />
+      </label>
 
       {refuses.length > 0 && <MotsEcartes mots={refuses} />}
 
@@ -946,20 +963,20 @@ export function V9Compte() {
           onClick={() => envoi({ type: 'vue', vue: 'V7' })}
           aria-label="Revenir"
         >
-          ←
+          <FlecheRetour />
         </button>
         <h1 className={v.titrePetit}>Notre compte</h1>
         <span />
       </header>
 
       <div className={`${v.centre} ${v.centreDefilant}`}>
-        <p className={v.sousTitre}>
+        <p className={`${v.sousTitre} ${v.sousTitreParent}`}>
           Ce compte garde la progression de chaque enfant et la retrouve d'un ordinateur à
           l'autre.
         </p>
 
         {compte ? (
-          <div className={v.panneauListe}>
+          <div className={`${v.panneauListe} ${v.panneauCompte}`}>
             <p>
               Connecté en tant que <b>{compte.email}</b>.
             </p>
@@ -973,12 +990,12 @@ export function V9Compte() {
                      file pour plus tard. */
                   `Hors ligne. ${
                     file === 0
-                      ? 'Rien n’attend d’être envoyé.'
-                      : `${file} progression(s) partiront au retour du réseau.`
+                      ? "Rien n'attend d'être envoyé."
+                      : `${accorder(file, 'progression')} ${file > 1 ? 'partiront' : 'partira'} au retour du réseau.`
                   } Les listes déjà connues restent jouables ; les modifier demande le réseau.`
                 : file === 0
                   ? 'Toutes les progressions sont synchronisées.'
-                  : `${file} progression(s) en attente d'envoi.`}
+                  : `${accorder(file, 'progression')} en attente d'envoi.`}
             </p>
 
             <h2 className={v.titrePetit}>Nos enfants</h2>
@@ -1027,6 +1044,7 @@ export function V9Compte() {
 
             <ModeGrammaire />
 
+            <h2 className={v.titrePetit}>Déconnexion et suppression</h2>
             <button
               className={u.bouton}
               onClick={async () => {
@@ -1056,6 +1074,7 @@ export function V9Compte() {
               question={`Supprimer le compte ${compte.email} et tout ce qu'il contient ? C'est définitif.`}
               surOui={() => void supprimerCompte()}
               focusSurAnnuler
+              libelle="Supprimer le compte"
             />
           </div>
         ) : (

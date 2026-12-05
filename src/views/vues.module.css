@@ -80,7 +80,10 @@
    l'accompagne, et le bouton devient une pilule plutôt qu'un rond. Encre
    neutre — ni teal ni orange : sur cet écran ces deux teintes ne veulent dire
    qu'une chose, la main gauche et la main droite. */
-.quitter {
+/* « Changer de mode », dans l'en-tête de l'accueil, prend le même gabarit :
+   un bouton d'en-tête ne pèse pas autant que « On commence ! ». */
+.quitter,
+.boutonEntete {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -94,7 +97,8 @@
   white-space: nowrap;
 }
 
-.quitter:hover {
+.quitter:hover,
+.boutonEntete:hover {
   background: var(--fond-creux);
 }
 
@@ -478,6 +482,7 @@
   font-size: clamp(40px, 5.6vw, 68px);
   font-weight: 600;
   letter-spacing: 0.01em;
+  text-wrap: balance;
 }
 
 /* Le h1 de l'accueil ne porte QUE le logo. Sa hauteur de ligne est annulée
@@ -517,16 +522,26 @@
   font-weight: 600;
 }
 
+/* Encre PLEINE, dite ici : posé dans une ligne en encre douce (« Ton
+   clavier : … »), le bouton héritait de son gris et passait pour éteint. */
 .petitBouton {
   padding: 6px 16px;
   border-radius: var(--r-bouton);
   border: 2px solid var(--liseré-fort);
   background: var(--fond-carte);
+  color: var(--encre);
   font-size: 14px;
 }
 
-.petitBouton:hover {
+.petitBouton:hover:not(:disabled) {
   border-color: var(--teal-vif);
+}
+
+/* « Renommer » tant que le prénom n'a pas changé, « Valider » sans saisie :
+   éteint, et ça se voit. */
+.petitBouton:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Champ prénom de l'écran « Qui joue ? », au gabarit du petit bouton. */
@@ -540,8 +555,9 @@
   max-width: 14em;
 }
 
+/* L'anneau de focus commun reste : il doit être visible sur TOUT contrôle
+   (tokens.css), et un simple changement de liseré ne suffisait pas. */
 .champNom:focus {
-  outline: none;
   border-color: var(--teal-vif);
 }
 
@@ -559,7 +575,6 @@
 }
 
 .champMots:focus {
-  outline: none;
   border-color: var(--teal-vif);
 }
 
@@ -578,6 +593,13 @@
 
 .hautParleur:hover {
   border-color: var(--teal-vif);
+}
+
+/* En dictée, c'est le SEUL moyen de réentendre le mot : une cible d'enfant,
+   pas celle d'un bouton d'appoint. */
+.zoneMot .hautParleur {
+  width: 48px;
+  height: 48px;
 }
 
 .liens {
@@ -779,6 +801,19 @@
   border: 2px solid var(--liseré);
 }
 
+/* Le titre d'une ligne de réglage a le poids de ses voisins : « Nos enfants »
+   est un `h2` pour les lecteurs d'écran, pas un titre plus gros que
+   « Parcours » ou « Clavier ». */
+.ligneReglage h2 {
+  font-size: inherit;
+  font-weight: 700;
+}
+
+.reglages .petitBouton {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
 .interrupteur {
   width: 60px;
   height: 32px;
@@ -968,6 +1003,99 @@
   border: 2px solid var(--liseré);
   border-radius: var(--r-bloc);
   text-align: left;
+}
+
+/* ------------------------------------------------------ V9 espace parent */
+
+/* Le texte d'introduction s'adresse à un adulte : une mesure de lecture, pas
+   la colonne étroite des consignes de l'enfant. */
+.sousTitreParent {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+
+/* Les rubriques du compte se suivent dans un seul panneau : un filet et de
+   l'air AU-DESSUS de chaque titre, pour que chacun ouvre sa rubrique au lieu
+   de flotter à égale distance de la précédente. */
+.panneauCompte > h2 {
+  margin-top: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--liseré);
+  font-size: clamp(19px, 2vw, 22px);
+}
+
+.panneauCompte .ligneClavier {
+  flex-wrap: wrap;
+}
+
+/* Le champ prend la place libre de sa ligne : à 14em, « Prénom du nouvel
+   enfant » était coupé. */
+.panneauCompte .champNom {
+  flex: 1 1 11em;
+  min-width: 0;
+  max-width: none;
+}
+
+/* …sauf posé SEUL dans une colonne, où la base de `flex` deviendrait une
+   hauteur. */
+.panneauCompte > .champNom,
+.editionListe > .champNom,
+.champEtiquete > .champNom {
+  flex: none;
+}
+
+/* Un champ et son étiquette écrite, l'une au-dessus de l'autre. */
+.champEtiquete {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.champEtiquete .champNom,
+.champEtiquete .champMots {
+  font-weight: 400;
+}
+
+.panneauCompte .petitBouton {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+/* Une ligne du compte — un enfant, une liste, une méthode de connexion : ce
+   qu'elle nomme à gauche, ses gestes à droite, et rien qui passe à la ligne
+   au milieu d'un groupe. */
+.ligneCompte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.ligneCompte + .ligneCompte {
+  padding-top: 8px;
+  border-top: 1px solid var(--liseré);
+}
+
+.ligneCompte > .promessePalier {
+  margin-right: auto;
+}
+
+/* La confirmation et le message d'échec prennent leur propre ligne. */
+.ligneCompte > .confirmation,
+.ligneCompte > .erreurCompte {
+  flex: 1 1 100%;
+}
+
+/* Modifier une liste : les champs s'ouvrent SOUS sa ligne, dans le panneau.
+   Pas de carte dans la carte — celle d'avant débordait du panneau à droite. */
+.editionListe {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 4px 8px;
 }
 
 /* « Continuer avec Google ». Volontairement sobre : c'est un chemin de
@@ -1266,7 +1394,7 @@
 
 /* #63 — ce que le parent lit des mesures. Un signal à agir, pas une erreur :
    il se distingue du texte courant par un liseré à gauche et non par du rouge,
-   qui reste banni de toute l'app. */
+   réservé au verdict des exercices de grammaire. */
 .alerteObservation {
   margin: 0;
   padding: 8px 12px;
@@ -1305,6 +1433,26 @@
   margin: 0;
 }
 
+/* À 390 px, la question et ses trois contrôles sortaient de l'écran des deux
+   côtés : l'encadré se borne à sa colonne, et la ligne se replie. */
+.porteAdulte {
+  max-width: 100%;
+}
+
+.porteAdulte .ligneClavier {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.porteAdulte .champNom {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.porteAdulte .petitBouton {
+  min-height: 40px;
+}
+
 /* Le nom d'une liste de la maison va jusqu'à quarante caractères : le `nowrap`
    du bandeau, taillé pour « Leçon 3 sur 7 », le pousserait hors cadre à
    375 px. Celui-ci se replie, et coupe dans le mot s'il le faut (#77). */
@@ -1323,6 +1471,34 @@
   text-align: center;
   font-size: 12px;
   color: var(--encre-eteinte);
+}
+
+/* L'accueil ne coupe jamais son sommet : centré, un contenu plus haut que
+   l'écran voyait son logo passer sous l'en-tête, irrécupérable. Sur un écran
+   bas, le décor se resserre comme il le fait déjà quand il y a des listes. */
+.accueil {
+  justify-content: safe center;
+  overflow-y: auto;
+}
+
+.accueil > * {
+  flex-shrink: 0;
+}
+
+/* Large ET bas seulement : une tablette en 1024 × 768 a la place qu'il faut. */
+@media (max-height: 820px) and (min-aspect-ratio: 3 / 2) {
+  .accueil .logo {
+    max-height: 14vh;
+  }
+  .accueil .sousTitre {
+    max-width: none;
+  }
+  .accueil .liens {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 24px;
+  }
 }
 
 /* Les listes gardent leur hauteur ; le décor libère de la place sur tablette. */
@@ -1373,20 +1549,55 @@
   flex-shrink: 0;
 }
 
-.menuGrammaire {
+/* Choix du mode : la question est LA consigne de l'écran, pas une légende
+   sous le logo, et les deux réponses ont le même poids — donc la même
+   largeur, quel que soit le nombre de lettres de chacune. */
+.questionMode {
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.choixMode {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: clamp(12px, 2vh, 20px);
+  width: min(100%, 22rem);
+}
+
+/* Les cartes du menu : centrées, pour qu'une carte seule sur sa rangée ne
+   reste pas collée à gauche. Rayon de BLOC, comme les cartes de liste de
+   l'accueil : la gélule des boutons serrait un texte de deux lignes. */
+.menuGrammaire {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   width: min(100%, 760px);
 }
 
-.carteGrammaire {
+/* `.menuGrammaire` dans le sélecteur : seule, la classe perdait contre
+   `.bouton` (même spécificité, feuille chargée après) et gardait sa gélule. */
+.menuGrammaire .carteGrammaire {
+  flex: 1 1 280px;
+  max-width: 374px;
   flex-direction: column;
-  padding: 14px 18px;
+  gap: 4px;
+  padding: 16px 20px;
+  border-radius: var(--r-bloc);
+  text-wrap: balance;
+}
+
+.menuGrammaire .carteGrammaire:hover:not(:disabled) {
+  border-color: var(--teal-vif);
 }
 
 .carteGrammaire strong {
   font-size: clamp(20px, 2.4vw, 28px);
+  line-height: 1.25;
+}
+
+.carteGrammaire span {
+  color: var(--encre-doux);
 }
 
 .phraseGrammaire {
@@ -1394,6 +1605,7 @@
   font-weight: 600;
   line-height: 1.3;
   max-width: 24ch;
+  text-wrap: balance;
 }
 
 .reponseTuiles {
@@ -1407,6 +1619,22 @@
 
 .reponseTuiles p {
   margin: 0;
+}
+
+/* La consigne d'attente n'est pas une réponse : elle s'efface dès la
+   première tuile, et ne doit pas se lire comme une phrase déjà composée. */
+.reponseVide {
+  color: var(--encre-doux);
+  font-size: 0.8em;
+}
+
+/* Sous la zone de réponse : reprendre la dernière tuile, puis valider. */
+.actionsTuiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
 }
 
 .choixGrammaire .tuileGrammaire {
@@ -1423,14 +1651,15 @@
 }
 
 .indiceGrammaire {
-  background: var(--teal-pale-forte);
+  background: var(--vert-pale);
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.12em;
 }
 
 .indiceGrammaireErreur {
-  background: #f5cccc;
+  background: var(--rouge-pale);
 }
 
 .choixGrammaire {
@@ -1440,45 +1669,99 @@
   gap: 16px;
 }
 
-/* Le retour ne repose pas sur la couleur seule : coche, croix et texte. */
-.choixJuste {
-  background: var(--teal-pale-forte);
-  border-color: var(--teal-vif);
+/* Le retour ne repose pas sur la couleur seule : coche, croix et texte.
+   `button` dans le sélecteur est voulu : à égalité de spécificité, c'est
+   l'ordre de chargement des feuilles qui tranchait, et `.bouton` reprenait
+   son fond crème — la bonne réponse et l'erreur avaient la même couleur. */
+.choixGrammaire button.choixJuste {
+  background: var(--vert-pale);
+  border-color: var(--vert-vif);
   color: var(--encre);
+  opacity: 1;
 }
 
-.choixRate {
-  background: var(--orange-pale);
-  border-color: var(--orange-vif);
+.choixGrammaire button.choixRate {
+  background: var(--rouge-pale);
+  border-color: var(--rouge-vif);
+  color: var(--encre);
+  opacity: 1;
+}
+
+/* Les réponses qui n'ont joué aucun rôle s'effacent : l'œil va droit à la
+   bonne, puis à celle qui a été choisie. */
+.choixGrammaire button.choixAutre {
+  opacity: 0.5;
 }
 
 .niveauxGrammaire {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  width: min(100%, 30rem);
   text-align: left;
 }
 
+/* Une ligne entière à toucher, au gabarit des lignes de réglage. */
 .niveauGrammaire {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 20px;
-  border-radius: 16px;
-  font-size: clamp(18px, 2vw, 24px);
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--liseré);
+  background: var(--fond-carte);
+  font-size: clamp(17px, 2vw, 22px);
+  line-height: 1.35;
   cursor: pointer;
 }
 
+.niveauGrammaire:has(input:checked) {
+  border-color: var(--teal-moyen);
+}
+
+/* La case est DESSINÉE : celle du système change de forme d'un appareil à
+   l'autre, et son coin carré ne ressemblait à rien d'autre dans l'app. */
 .niveauGrammaire input {
+  appearance: none;
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  accent-color: var(--teal-vif);
+  margin: 0;
+  border-radius: 9px;
+  border: 2px solid var(--liseré-fort);
+  background: var(--fond) center / 72% no-repeat;
   cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.niveauGrammaire input:checked {
+  border-color: var(--teal-vif);
+  background-color: var(--teal-vif);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fdfaf3' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5 10 18 19.5 6.5'/%3E%3C/svg%3E");
 }
 
 .retourGrammaire {
   min-height: 1.5em;
   font-size: clamp(18px, 2vw, 24px);
   font-weight: 500;
+  text-wrap: balance;
+}
+
+/* La place de « Suivant », tenue même quand il n'y est pas. */
+.suiteGrammaire {
+  display: grid;
+  place-items: center;
+  min-height: calc(clamp(22px, 2.4vw, 30px) * 1.45 + 44px);
+}
+
+/* Fin de série : le score se lit avec ses mots, pas comme une fraction nue. */
+.finSerie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.finSerie .phraseGrammaire {
+  font-variant-numeric: tabular-nums;
 }

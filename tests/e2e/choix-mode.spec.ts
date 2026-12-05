@@ -41,6 +41,10 @@ test('sans clé, une phrase peut être classée et corrigée', async ({ page }) 
   await expect(page.getByText('Question 1 sur 10')).toBeVisible();
   await page.getByRole('button', { name: 'Négative', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Affirmative');
+  // même retour que l'exercice sur les temps : la bonne réponse et l'erreur sont marquées
+  await expect(page.locator('[data-juste="oui"]')).toHaveText(/Affirmative/);
+  await expect(page.locator('[data-juste="oui"]')).toHaveCSS('background-color', 'rgb(207, 232, 200)');
+  await expect(page.getByRole('button', { name: /Négative/ })).toHaveCSS('background-color', 'rgb(245, 204, 204)');
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
   await page.getByRole('button', { name: 'Affirmative', exact: true }).click();
@@ -58,7 +62,17 @@ test('les tuiles groupées composent la réponse au fil des clics', async ({ pag
   await expect(valider).toBeDisabled();
   await expect(choix.getByRole('button', { name: 'ne', exact: true })).toBeVisible();
   await expect(choix.getByRole('button', { name: 'n’', exact: true })).toBeVisible();
-  for (const mot of ['Lina', 'joue', 'pas.']) {
+  /* Une tuile posée par erreur se reprend : « Effacer » retire la dernière et
+     la rend aux tuiles disponibles. */
+  const effacer = page.getByRole('button', { name: 'Effacer' });
+  await expect(effacer).toBeDisabled();
+  await choix.getByRole('button', { name: 'Lina', exact: true }).click();
+  await choix.getByRole('button', { name: 'pas.', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Lina pas.');
+  await effacer.click();
+  await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Lina');
+  await expect(choix.getByRole('button', { name: 'pas.', exact: true })).toBeEnabled();
+  for (const mot of ['joue', 'pas.']) {
     await choix.getByRole('button', { name: mot, exact: true }).click();
   }
   await expect(page.getByRole('group', { name: 'Ta réponse' })).toHaveText('Lina joue pas.');
@@ -95,10 +109,12 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   await expect(page.getByText('Question 2 sur 10')).toBeVisible();
   await page.getByRole('button', { name: 'Pluriel', exact: true }).click();
   await expect(page.locator('[data-enonce] mark')).toHaveText(['les', 's', 's']);
+  await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 3 sur 10')).toBeVisible();
 
+  // « Autre exercice » rouvre la liste du thème quitté, pas celle des thèmes.
   await page.getByRole('button', { name: 'Autre exercice' }).click();
-  await page.getByRole('button', { name: 'Les noms', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Quel exercice ?' })).toBeVisible();
   await page.getByRole('button', { name: /Change le nombre/ }).click();
   await expect(page.getByText('Mets le groupe au pluriel.')).toBeVisible();
   const choix = page.getByRole('group', { name: 'Tuiles disponibles' });
@@ -110,6 +126,7 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   await expect(page.getByRole('status')).toHaveText('Bravo !');
   await expect(page.locator('[data-enonce] mark')).toHaveText('le');
   await expect(page.getByRole('group', { name: 'Ta réponse' }).locator('mark')).toHaveText(['les', 's', 's']);
+  await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Mets le groupe au singulier.')).toBeVisible();
 });
 
@@ -139,5 +156,6 @@ test('nom propre ou nom commun : le mot cité se classe, même en début de phra
   await page.getByRole('button', { name: 'Nom commun', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Bravo !');
   await expect(page.locator('[data-enonce] mark')).toHaveText('Lundi');
+  await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Question 3 sur 10')).toBeVisible();
 });

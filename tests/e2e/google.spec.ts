@@ -119,5 +119,5 @@ test('revenir de Google en échec explique pourquoi, et ne laisse pas de trace',
 
 test('un code d’erreur inconnu reste compréhensible', async ({ page }) => {
   await page.goto('/?error=quelque_chose_dimprevu');
-  await expect(page.getByRole('alert')).toContainText(/Google n’a pas abouti/i);
+  await expect(page.getByRole('alert')).toContainText(/Google n'a pas abouti/i);
 });

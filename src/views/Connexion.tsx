@@ -150,7 +150,7 @@ export function Connexion({ onConnecte }: { onConnecte: (c: Compte) => void }) {
                 setErreur(null);
                 void partirVersGoogle().catch(() =>
                   setErreur(
-                    'Impossible de joindre Google pour l’instant. Réessayez, ou utilisez une adresse et un mot de passe.',
+                    "Impossible de joindre Google pour l'instant. Réessayez, ou utilisez une adresse et un mot de passe.",
                   ),
                 );
               }}

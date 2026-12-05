@@ -318,12 +318,20 @@
   transition: transform 140ms ease, background-color 140ms ease;
 }
 
-.bouton:hover {
+.bouton:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
-.bouton:active {
+.bouton:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+/* Un bouton éteint se VOIT éteint. Sans cette règle, « Valider » ou
+   « Commencer » gardaient leur plein teal alors qu'ils ne répondaient pas :
+   l'enfant appuyait, rien ne se passait, et rien ne disait pourquoi. */
+.bouton:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .primaire {
@@ -378,8 +386,10 @@
 /* Pendant la leçon, il s'efface. Cahier des charges, écran V4 : « un enfant de
    7 ans ne doit décoder qu'UNE SEULE chose à l'écran », « rien sur les côtés ».
    Une adresse d'adulte n'y a pas sa place, et le parent qui se demande sur
-   quel compte il est ne se le demande pas pendant que son enfant tape. */
-:global(body[data-vue='V4']) .bandeauCompte {
+   quel compte il est ne se le demande pas pendant que son enfant tape. Même
+   règle pendant un exercice de grammaire : c'est la leçon de ce mode. */
+:global(body[data-vue='V4']) .bandeauCompte,
+:global(body[data-vue='GRAMMAIRE']) .bandeauCompte {
   display: none;
 }
 

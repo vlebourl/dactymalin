@@ -3,6 +3,7 @@ import { verdictCarteClavier, verdictFrappe } from '../core/detect';
 import { disposition, TOUTES_DISPOSITIONS, type IdDisposition } from '../core/layouts';
 import { useKeyInput } from '../hooks/useKeyInput';
 import { useApp, useEnvoi } from '../state';
+import { FlecheRetour } from '../ui/Icones';
 import { MiniClavier } from '../ui/MiniClavier';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { direConsigne } from '../ui/voix';
@@ -65,7 +66,7 @@ export function V2Clavier({ raison }: { raison?: 'incoherence' }) {
       <header className={v.entete}>
         {app.dispositionChoisieALaMain ? (
           <button className={v.retour} onClick={() => envoi({ type: 'vue', vue: 'V1' })} aria-label="Revenir">
-            ←
+            <FlecheRetour />
           </button>
         ) : (
           <span />

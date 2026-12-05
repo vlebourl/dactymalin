@@ -35,6 +35,15 @@
   --orange-pale: #f4e3d1;
   --orange-pale-forte: #e8cbab;
 
+  /* Grammaire seulement (#190) : juste ou faux. Les indices de la phrase et la
+     réponse sont en vert pâle quand c'est juste, en rouge pâle après une
+     erreur. Teal et orange disent une MAIN, pas un verdict : ils n'ont rien à
+     faire ici. Le clavier, lui, ne porte jamais ni rouge ni vert. */
+  --rouge-pale: #f5cccc;
+  --rouge-vif: #8a2c2c; /* liseré de la réponse fausse */
+  --vert-pale: #cfe8c8;
+  --vert-vif: #2c6a2a; /* liseré de la bonne réponse */
+
   /* Plancher de lisibilité des légendes de touche (cahier : 18 px). */
   --legende-min: 18px;
   /* Légende secondaire (le chiffre des rangées shiftées) : jamais sous 16 px. */

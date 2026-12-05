@@ -66,7 +66,7 @@ test('le parent lit les deux séries, et l’app lui propose Dactylo au bon mome
 
   const decouverte = page.locator('[data-observation="decouverte"]');
   await expect(decouverte).toContainText('Étape 3');
-  await expect(decouverte).toContainText('2 leçon(s) sur cette étape');
+  await expect(decouverte).toContainText('2 leçons sur cette étape');
   await expect(decouverte).toContainText('20 mots/min');
 
   // Les deux séries sont là, côte à côte, et surtout PAS additionnées : le
@@ -81,7 +81,7 @@ test('le parent lit les deux séries, et l’app lui propose Dactylo au bon mome
   // Les chiffres appartiennent à UN enfant : une fratrie doit savoir lequel.
   await expect(page.getByRole('heading', { name: "Ce que l'app observe chez Joueur 1" })).toBeVisible();
   // Et la fenêtre est dite : « 20 mots/min » sur sept leçons, pas sur la vie entière.
-  await expect(decouverte).toContainText('(sur 2 leçon(s))');
+  await expect(decouverte).toContainText('(sur 2 leçons)');
 });
 
 test('sous les seuils, l’app ne propose rien du tout', async ({ page }) => {
