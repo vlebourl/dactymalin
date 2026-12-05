@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync } from 'node:fs';
 import { readdir, readFile, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -36,8 +36,8 @@ export const FILE_MAX = 300;
 /**
  * Sons gardés au-delà desquels le cache est VIDÉ. Un foyer plein, c'est 3 000
  * mots ; ce plafond ne sert qu'à empêcher un compte malveillant de remplir le
- * disque (~60 Ko par mot). ponytail: tout jeter plutôt qu'une éviction fine —
- * resynthétiser coûte ~40 ms par mot.
+ * disque (~60 Ko par mot, donc ~300 Mo au plus). ponytail: tout jeter plutôt
+ * qu'une éviction fine — resynthétiser coûte ~40 ms par mot.
  */
 const CACHE_MAX = 5000;
 
@@ -52,19 +52,38 @@ export const LENTEUR_CONSIGNE = 1.1;
 
 export type Synthese = (texte: string, lenteur?: number) => Promise<Buffer | null>;
 
-type EnvVoix = { PIPER_BIN?: string; PIPER_MODELE?: string };
+type EnvVoix = { PIPER_BIN?: string; PIPER_MODELE?: string; VOIX_CACHE?: string };
 
-export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | null {
+/** Le dossier des sons de cette voix sous `racine`, ou `null` si on ne peut pas y écrire. */
+function dossierDesSons(racine: string, modele: string): string | null {
+  const dossier = join(racine, `voix-${basename(modele)}`);
+  try {
+    mkdirSync(dossier, { recursive: true });
+    accessSync(dossier, constants.W_OK);
+    return dossier;
+  } catch {
+    return null;
+  }
+}
+
+export function creerSynthese(env: EnvVoix, racineCache = env.VOIX_CACHE ?? tmpdir()): Synthese | null {
   const { PIPER_BIN: bin, PIPER_MODELE: modele } = env;
   if (!bin || !modele || !existsSync(bin) || !existsSync(modele)) return null;
 
-  /* ponytail: cache sur le disque du CONTENEUR — il repart vide à chaque
-     déploiement, et chaque mot se resynthétise une fois (~40 ms). Une table
-     en base le rendrait durable, au prix d'une migration ; à faire si les
-     listes grossissent ou si le CPU de l'hôte peine. La voix est DANS le chemin,
-     la lenteur dans le nom du fichier : en changer ne ressert aucun vieux son. */
-  const dossier = join(racineCache, `voix-${basename(modele)}`);
-  mkdirSync(dossier, { recursive: true });
+  /* Les sons sont GARDÉS d'un déploiement à l'autre quand `VOIX_CACHE` désigne
+     un volume persistant (c'est le cas dans l'image, voir `Dockerfile`) : un
+     mot n'est synthétisé qu'une fois pour toutes. Un volume où l'on ne peut
+     pas écrire ne doit pas fermer la dictée : on se rabat sur le disque du
+     conteneur, qui repart vide à chaque déploiement. La voix est DANS le
+     chemin, la lenteur dans le nom du fichier : en changer ne ressert aucun
+     vieux son. */
+  let dossier = dossierDesSons(racineCache, modele);
+  if (!dossier) {
+    console.error(`Impossible d'écrire les sons dans ${racineCache} : ils sont gardés dans ${tmpdir()} et seront perdus au prochain déploiement.`);
+    dossier = dossierDesSons(tmpdir(), modele);
+    if (!dossier) return null;
+  }
+  const sons = dossier;
 
   /* UNE synthèse à la fois : Piper prend un cœur entier, et une liste de
      trente mots préchauffée d'un coup ne doit pas affamer le serveur qui sert
@@ -140,9 +159,9 @@ export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | 
   ): Promise<Buffer | null> => {
     /* AVANT d'écrire : le brouillon vit dans ce dossier, le vider après
        emporterait le son qu'on vient de produire. */
-    if ((await readdir(dossier)).length > CACHE_MAX) {
-      await rm(dossier, { recursive: true, force: true });
-      mkdirSync(dossier, { recursive: true });
+    if ((await readdir(sons)).length > CACHE_MAX) {
+      await rm(sons, { recursive: true, force: true });
+      mkdirSync(sons, { recursive: true });
     }
     const brouillon = `${chemin}.${process.pid}.tmp`;
     if (!(await demander(phrase, lenteur, brouillon))) {
@@ -161,7 +180,7 @@ export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | 
     const propre = texte.replace(/\s+/g, ' ').trim();
     const phrase = /[.!?…]$/.test(propre) ? propre : `${propre}.`;
     const cle = createHash('sha256').update(`${lenteur}|${phrase}`).digest('hex');
-    const chemin = join(dossier, `${cle}.wav`);
+    const chemin = join(sons, `${cle}.wav`);
 
     const deja = enCours.get(chemin);
     if (deja) return deja;

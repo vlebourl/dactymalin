@@ -107,6 +107,23 @@ describe('synthèse vocale du serveur', () => {
     expect(await dire('encore')).not.toBeNull();
   }, 30_000);
 
+  /* Le dossier des sons est un volume persistant en production : un serveur
+     redémarré (un déploiement) retrouve les sons, Piper n'est pas relancé. */
+  it('retrouve les sons après un redémarrage, sans relancer Piper', async () => {
+    const env = { PIPER_BIN: fauxPiper(HONNETE), PIPER_MODELE: __filename, VOIX_CACHE: join(dossier, 'volume') };
+    const premier = await creerSynthese(env)!('chat');
+    const apres = await creerSynthese(env)!('chat');
+    expect(apres).toEqual(premier);
+    expect(lancements()).toBe(1);
+  });
+
+  it('volume impossible à écrire : la voix marche quand même, sur le disque temporaire', async () => {
+    const fichier = join(dossier, 'pas-un-dossier');
+    writeFileSync(fichier, '');
+    const dire = creerSynthese({ PIPER_BIN: fauxPiper(HONNETE), PIPER_MODELE: __filename, VOIX_CACHE: fichier });
+    expect((await dire!('volume-en-panne'))?.subarray(0, 4).toString()).toBe('RIFF');
+  });
+
   it('garde un son par LENTEUR : la même phrase, lente et vive, ne se confond pas', async () => {
     const dire = creerSynthese({ PIPER_BIN: fauxPiper(HONNETE), PIPER_MODELE: __filename }, dossier)!;
     await dire('papa', 1.35);
