@@ -67,7 +67,14 @@ l'exécution : un identifiant qui a l'air juste en mentant serait pire que le
 
 ## Déployer
 
-Publier une release suffit :
+Mettre d'abord la version de `package.json` au numéro de la release (c'est
+elle que `/api/health` affiche), par une PR :
+
+```sh
+npm version 1.2.3 --no-git-tag-version
+```
+
+Puis publier la release :
 
 ```sh
 gh release create v1.2.3 --target main --generate-notes
