@@ -1,6 +1,7 @@
 import { listesValides, type Liste } from './listes';
 import { CLE, charger, estIntact, sauver, type Sauvegarde } from './storage';
 import { cleDe, oublierProfils, remplacerIndex } from './profils';
+import { oublierLesSons } from './sonsGardes';
 import { fusionner } from './fusion';
 import { memeContenu } from './egalite';
 
@@ -290,6 +291,8 @@ export const compteEnCache = (): Compte | null => lire<Compte | null>(CLE_COMPTE
 function oublierLeCompte(): void {
   effacer(CLE_COMPTE);
   effacer(CLE_LISTES);
+  // les sons des dictées portent les mots de la bibliothèque : ils la suivent
+  oublierLesSons();
 }
 
 /**

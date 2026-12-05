@@ -23,6 +23,10 @@
  * qui ne démarre pas en est un autre, et ce n'est pas le même.
  */
 const CACHE = 'tapeavecmoi-v1';
+/* Les sons des dictées, gardés par la page (`src/ui/voix.ts`) : ils ne suivent
+   pas les versions de la coquille, et les jeter ferait retélécharger chaque
+   mot à chaque ménage. */
+const CACHE_VOIX = 'tapeavecmoi-voix-v1';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -59,7 +63,7 @@ self.addEventListener('activate', (evenement) => {
       /* Les caches d'une version antérieure n'ont plus de lecteur : les
          garder ferait grossir le stockage de la famille pour rien. */
       for (const nom of await caches.keys()) {
-        if (nom !== CACHE) await caches.delete(nom);
+        if (nom !== CACHE && nom !== CACHE_VOIX) await caches.delete(nom);
       }
       await self.clients.claim();
     })(),

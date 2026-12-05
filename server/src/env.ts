@@ -42,10 +42,17 @@ const schema = z.object({
   /**
    * Voix de la dictée (#124) : le binaire Piper et son modèle. Posés par le
    * `Dockerfile`, donc présents en production sans rien configurer ; absents
-   * partout ailleurs, et la dictée parle alors avec la voix du navigateur.
+   * partout ailleurs, et la dictée ne s'ouvre alors que sur un appareil qui a
+   * déjà ses sons.
    */
   PIPER_BIN: z.string().min(1).optional(),
   PIPER_MODELE: z.string().min(1).optional(),
+  /**
+   * Où garder les sons synthétisés. Dans l'image, un dossier prévu pour un
+   * volume persistant : les sons survivent alors aux déploiements. Absent, ou
+   * impossible à écrire : le dossier temporaire du système.
+   */
+  VOIX_CACHE: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof schema>;
