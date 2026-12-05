@@ -1,13 +1,15 @@
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { creerSynthese, FILE_MAX } from '../voix';
 
 /* #124 — le VRAI Piper n'existe que dans l'image de production. Ici, un faux
-   binaire de trois lignes tient son rôle : il lit le mot sur l'entrée, écrit
-   un « WAV » à l'endroit demandé, et note chaque appel — c'est ce journal qui
-   dit si le cache a servi. */
+   binaire de quelques lignes tient son rôle : il RESTE lancé, lit une demande
+   JSON par ligne, écrit un « WAV » à l'endroit demandé et répond par son
+   chemin, comme Piper avec `--json-input`. Il note chaque demande, et chaque
+   LANCEMENT : ces journaux disent si le cache a servi, et si le modèle n'a été
+   chargé qu'une fois. */
 let dossier: string;
 let journal: string;
 
@@ -19,10 +21,14 @@ function fauxPiper(corps: string): string {
 }
 
 const HONNETE = `
-mot=$(cat)
-while [ $# -gt 0 ]; do [ "$1" = "--output_file" ] && sortie="$2"; shift; done
-echo "$mot" >> "${'$'}{JOURNAL}"
-printf 'RIFF%s' "$mot" > "$sortie"`;
+echo lance >> "${'$'}{JOURNAL}.lancements"
+while IFS= read -r ligne; do
+  mot=$(printf '%s' "$ligne" | sed 's/^{"text":"\\(.*\\)","output_file":".*$/\\1/')
+  sortie=$(printf '%s' "$ligne" | sed 's/^.*","output_file":"\\(.*\\)"}$/\\1/')
+  echo "$mot" >> "${'$'}{JOURNAL}"
+  printf 'RIFF%s' "$mot" > "$sortie"
+  echo "$sortie"
+done`;
 
 beforeEach(() => {
   dossier = mkdtempSync(join(tmpdir(), 'voix-test-'));
@@ -32,6 +38,8 @@ beforeEach(() => {
 });
 
 const appels = () => readFileSync(journal, 'utf8').split('\n').filter(Boolean);
+const lancements = () =>
+  existsSync(`${journal}.lancements`) ? readFileSync(`${journal}.lancements`, 'utf8').split('\n').filter(Boolean).length : 0;
 
 describe('synthèse vocale du serveur', () => {
   it("n'existe pas sans Piper : la dictée n'a alors que les sons déjà gardés", () => {
@@ -61,8 +69,25 @@ describe('synthèse vocale du serveur', () => {
     expect(appels()).toHaveLength(1);
   });
 
+  /* Le modèle se charge au lancement (~250 ms) : relancer Piper à chaque mot
+     faisait payer ce chargement à chaque mot d'une liste. */
+  it('garde Piper lancé : une liste entière ne charge le modèle qu’une fois', async () => {
+    const dire = creerSynthese({ PIPER_BIN: fauxPiper(HONNETE), PIPER_MODELE: __filename }, dossier)!;
+    await Promise.all(['chat', 'lune', 'midi', 'porte'].map((mot) => dire(mot)));
+    expect(appels()).toEqual(['chat.', 'lune.', 'midi.', 'porte.']);
+    expect(lancements()).toBe(1);
+  });
+
+  it('relance Piper quand il est mort entre deux mots', async () => {
+    const dire = creerSynthese({ PIPER_BIN: fauxPiper(`${HONNETE.replace('done', 'exit 0; done')}`), PIPER_MODELE: __filename }, dossier)!;
+    expect(await dire('chat')).not.toBeNull();
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(await dire('lune')).not.toBeNull();
+    expect(lancements()).toBe(2);
+  });
+
   it('rend null quand Piper échoue, et ne garde rien du raté', async () => {
-    const chemin = fauxPiper('cat > /dev/null; exit 3');
+    const chemin = fauxPiper('exit 3');
     const dire = creerSynthese({ PIPER_BIN: chemin, PIPER_MODELE: __filename }, dossier)!;
     expect(await dire('chat')).toBeNull();
     // Piper réparé : le mot se synthétise, le raté n'a pas empoisonné le cache
