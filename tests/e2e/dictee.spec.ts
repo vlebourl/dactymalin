@@ -209,9 +209,10 @@ test("les sons gardés sur l'appareil font parler la dictée sans le serveur", a
   expect(demandes.filter((u) => u.includes('/mot'))).toEqual([]);
 });
 
-/* La route de la voix accepte 120 requêtes par minute et par compte. Demander
-   d'un coup tous les sons de la dictée qui s'ouvre, par-dessus le téléchargement
-   de la bibliothèque, la faisait refuser — et un mot refusé est un mot muet. */
+/* Le serveur ne synthétise qu'un son à la fois et refuse quand sa file déborde.
+   Demander d'un coup tous les sons de la dictée qui s'ouvre, par-dessus le
+   téléchargement de la bibliothèque, ne ferait qu'attendre — et un mot refusé
+   est un mot muet. */
 test("ouvrir une dictée ne demande pas tous ses sons d'un coup", async ({ page }) => {
   await espionnerLaVoix(page, 'presente');
   await page.route('**/api/voix/etat', (r) => r.fulfill({ json: { disponible: true } }));
