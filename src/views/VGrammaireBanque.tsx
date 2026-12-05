@@ -3,8 +3,10 @@ import { DELAI_SUIVANTE_MS, PHRASES_PAR_SERIE } from '../core/grammaire';
 import { BANQUES, tirerSerie } from '../core/grammaire-banque';
 import { useApp } from '../state';
 import { IndicesGrammaire } from './IndicesGrammaire';
+import { BoutonChoix, FinDeSerie } from './PiecesGrammaire';
 import { TuilesGrammaire } from './TuilesGrammaire';
 import { sonItem } from '../ui/son';
+import { insecables } from '../ui/typo';
 import u from '../ui/ui.module.css';
 import v from './vues.module.css';
 
@@ -54,7 +56,7 @@ export function VGrammaireBanque({
         {question ? (
           <>
             <p className={v.sousTitre}>Question {position + 1} sur {PHRASES_PAR_SERIE}</p>
-            <h1 className={v.titrePetit}>{question.consigne}</h1>
+            <h1 className={v.titrePetit}>{insecables(question.consigne)}</h1>
             <p className={v.phraseGrammaire} data-enonce>
               {reponse !== null
                 ? <IndicesGrammaire juste={juste} texte={question.enonce} indices={question.indices} marques={question.marques} />
@@ -63,14 +65,22 @@ export function VGrammaireBanque({
             {'choix' in question ? (
               <div className={v.choixGrammaire}>
                 {question.choix.map((choix) => (
-                  <button
+                  <BoutonChoix
                     key={choix}
-                    className={`${u.bouton} ${u.geant}`}
+                    etat={
+                      reponse === null
+                        ? undefined
+                        : choix === question.solution
+                          ? 'juste'
+                          : choix === reponse
+                            ? 'rate'
+                            : 'autre'
+                    }
                     disabled={reponse !== null}
                     onClick={() => valider(choix)}
                   >
                     {choix}
-                  </button>
+                  </BoutonChoix>
                 ))}
               </div>
             ) : (
@@ -83,28 +93,34 @@ export function VGrammaireBanque({
               />
             )}
             <p className={v.retourGrammaire} role="status">
-              {reponse !== null && (juste
-                ? question.solution === 'Affirmative'
-                  ? `Bravo ! ${question.indice}`
-                  : 'Bravo !'
-                : 'choix' in question ? `${question.solution}. ${question.indice}` : question.indice)}
+              {reponse !== null &&
+                insecables(
+                  juste
+                    ? question.solution === 'Affirmative'
+                      ? `Bravo ! ${question.indice}`
+                      : 'Bravo !'
+                    : 'choix' in question
+                      ? `${question.solution}. ${question.indice}`
+                      : question.indice,
+                )}
             </p>
-            {reponse !== null && !juste && (
-              <button className={`${u.bouton} ${u.primaire} ${u.geant}`} onClick={suivant}>
-                Suivant
-              </button>
-            )}
+            {/* Place réservée et focus à l'arrivée : voir VGrammaire. */}
+            <div className={v.suiteGrammaire}>
+              {reponse !== null && !juste && (
+                <button className={`${u.bouton} ${u.primaire} ${u.geant}`} autoFocus onClick={suivant}>
+                  Suivant
+                </button>
+              )}
+            </div>
             <button className={u.bouton} onClick={autreExercice}>Autre exercice</button>
           </>
         ) : (
-          <>
-            <p className={v.phraseGrammaire}>{score} / {PHRASES_PAR_SERIE}</p>
-            <button className={`${u.bouton} ${u.primaire} ${u.geant}`} onClick={encore}>
-              Encore
-            </button>
-            <button className={u.bouton} onClick={autreExercice}>Autre exercice</button>
-            <button className={u.bouton} onClick={changerDeMode}>Changer de mode</button>
-          </>
+          <FinDeSerie
+            justes={score}
+            encore={encore}
+            autreExercice={autreExercice}
+            changerDeMode={changerDeMode}
+          />
         )}
       </div>
     </div>

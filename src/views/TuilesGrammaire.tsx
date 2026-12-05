@@ -24,7 +24,9 @@ export function TuilesGrammaire({
   return (
     <>
       <div role="group" aria-label="Ta réponse" className={v.reponseTuiles}>
-        <p>
+        {/* `aria-live` : la phrase se compose tuile après tuile, et un lecteur
+            d'écran doit l'entendre grandir. */}
+        <p className={terminee || texte ? undefined : v.reponseVide} aria-live="polite">
           {terminee
             ? <>{!juste && 'Correction · '}<IndicesGrammaire juste={juste} texte={question.solution} {...question.indicesSolution} /></>
             : texte || 'Choisis les tuiles dans l’ordre.'}
@@ -42,13 +44,25 @@ export function TuilesGrammaire({
           </button>
         ))}
       </div>
-      <button
-        className={`${u.bouton} ${u.primaire}`}
-        disabled={ordre.length === 0 || terminee}
-        onClick={() => onValider(texte)}
-      >
-        Valider
-      </button>
+      {/* « Effacer » reprend la DERNIÈRE tuile posée : sans lui, un doigt qui
+          glisse obligeait l'enfant à valider une réponse qu'il savait fausse
+          (décision du 5 décembre 2026). */}
+      <div className={v.actionsTuiles}>
+        <button
+          className={u.bouton}
+          disabled={ordre.length === 0 || terminee}
+          onClick={() => setOrdre(ordre.slice(0, -1))}
+        >
+          Effacer
+        </button>
+        <button
+          className={`${u.bouton} ${u.primaire}`}
+          disabled={ordre.length === 0 || terminee}
+          onClick={() => onValider(texte)}
+        >
+          Valider
+        </button>
+      </div>
     </>
   );
 }

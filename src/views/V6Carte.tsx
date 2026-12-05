@@ -11,6 +11,7 @@ import {
   parcoursFini,
 } from '../core/parcours';
 import { useApp, useEnvoi } from '../state';
+import { FlecheRetour } from '../ui/Icones';
 import { Keyboard } from '../ui/Keyboard';
 import v from './vues.module.css';
 import u from '../ui/ui.module.css';
@@ -79,7 +80,7 @@ export function V6Carte() {
     <div className={v.ecran}>
       <header className={v.entete}>
         <button className={v.retour} onClick={() => envoi({ type: 'vue', vue: 'V1' })} aria-label="Revenir">
-          ←
+          <FlecheRetour />
         </button>
         <span />
         <span />

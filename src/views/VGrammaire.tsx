@@ -14,6 +14,8 @@ import {
 } from '../core/grammaire';
 import { useApp } from '../state';
 import { sonItem } from '../ui/son';
+import { insecables } from '../ui/typo';
+import { BoutonChoix, FinDeSerie } from './PiecesGrammaire';
 import u from '../ui/ui.module.css';
 import v from './vues.module.css';
 
@@ -97,7 +99,7 @@ export function VGrammaire({
     return (
       <div className={v.ecran}>
         <div className={v.centre}>
-          <h1 className={v.titre}>Quels niveaux ?</h1>
+          <h1 className={v.titre}>{insecables('Quels niveaux ?')}</h1>
           <div className={v.niveauxGrammaire}>
             {NIVEAUX.map((n) => (
               <label key={n.id} className={v.niveauGrammaire}>
@@ -147,18 +149,12 @@ export function VGrammaire({
     return (
       <div className={v.ecran}>
         <div className={v.centre}>
-          <p className={v.phraseGrammaire}>
-            {serie.justes} / {PHRASES_PAR_SERIE}
-          </p>
-          <button className={[u.bouton, u.primaire, u.geant].join(' ')} onClick={encore}>
-            Encore
-          </button>
-          <button className={u.bouton} onClick={autreExercice}>
-            Autre exercice
-          </button>
-          <button className={u.bouton} onClick={changerDeMode}>
-            Changer de mode
-          </button>
+          <FinDeSerie
+            justes={serie.justes}
+            encore={encore}
+            autreExercice={autreExercice}
+            changerDeMode={changerDeMode}
+          />
         </div>
       </div>
     );
@@ -178,42 +174,51 @@ export function VGrammaire({
         </p>
         <div className={v.choixGrammaire}>
           {CHOIX.map(({ categorie, libelle: l }) => {
-            const marque = serie.reponse && categorie === courante.categorie;
-            const rate = serie.reponse === categorie && !juste;
             return (
-              <button
+              <BoutonChoix
                 key={categorie}
-                className={[
-                  u.bouton,
-                  u.geant,
-                  marque ? v.choixJuste : '',
-                  rate ? v.choixRate : '',
-                ].join(' ')}
+                etat={
+                  !serie.reponse
+                    ? undefined
+                    : categorie === courante.categorie
+                      ? 'juste'
+                      : serie.reponse === categorie
+                        ? 'rate'
+                        : 'autre'
+                }
                 aria-pressed={serie.reponse === categorie}
-                data-juste={marque ? 'oui' : undefined}
                 onClick={() => choisir(categorie)}
               >
-                {marque ? '✓ ' : rate ? '✗ ' : ''}
                 {l}
-              </button>
+              </BoutonChoix>
             );
           })}
         </div>
         <p className={v.retourGrammaire} role="status">
           {serie.reponse
-            ? juste
-              ? 'Bravo !'
-              : `C'était : ${libelle(courante.categorie)}`
+            ? insecables(juste ? 'Bravo !' : `C'était : ${libelle(courante.categorie)}`)
             : ''}
         </p>
-        {serie.reponse && !juste && (
-          <button
-            className={[u.bouton, u.primaire, u.geant].join(' ')}
-            onClick={() => avancer(serie)}
-          >
-            Suivant
-          </button>
-        )}
+        {/* La place de « Suivant » est réservée : sans elle, toute la colonne
+            remontait à chaque erreur, et le bouton apparaissait là où se
+            trouvait « Autre exercice » l'instant d'avant. Il prend le focus à
+            son arrivée — au clavier, Entrée suffit pour continuer. */}
+        <div className={v.suiteGrammaire}>
+          {serie.reponse && !juste && (
+            <button
+              className={[u.bouton, u.primaire, u.geant].join(' ')}
+              autoFocus
+              onClick={() => avancer(serie)}
+            >
+              Suivant
+            </button>
+          )}
+        </div>
+        {/* Sortir en cours de série, comme dans les autres exercices : sans ce
+            bouton, l'enfant restait enfermé jusqu'à la dixième phrase. */}
+        <button className={u.bouton} onClick={autreExercice}>
+          Autre exercice
+        </button>
       </div>
     </div>
   );

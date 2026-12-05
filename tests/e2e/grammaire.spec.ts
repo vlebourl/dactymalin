@@ -73,8 +73,23 @@ test('mauvaise réponse : la bonne est marquée, « Suivant » passe à la suite
   await expect(indices).toHaveText(['Hier', 'a mangé']);
   await expect(indices.first()).toHaveCSS('background-color', 'rgb(245, 204, 204)');
   await expect(page.locator('[data-juste="oui"]')).toHaveText(/Passé/);
+  /* Le retour se VOIT sur les boutons : la bonne réponse en teal, l'erreur en
+     orange. Ces deux fonds étaient écrasés par celui du bouton ordinaire, et
+     les trois réponses restaient crème. */
+  await expect(page.locator('[data-juste="oui"]')).toHaveCSS('background-color', 'rgb(185, 213, 208)');
+  await expect(bouton(page, 'present')).toHaveCSS('background-color', 'rgb(244, 227, 209)');
+  await expect(bouton(page, 'futur')).toHaveCSS('opacity', '0.5');
+  // au clavier, Entrée suffit pour continuer : « Suivant » prend le focus
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeFocused();
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText(FILE[1].phrase)).toBeVisible();
+});
+
+test('en cours de série, « Autre exercice » ramène au menu', async ({ page }) => {
+  await versGrammaire(page, file);
+  await expect(page.getByText(FILE[0].phrase)).toBeVisible();
+  await page.getByRole('button', { name: 'Autre exercice' }).click();
+  await page.waitForSelector('body[data-vue="MENU_GRAMMAIRE"]');
 });
 
 test('série de 10 : score x / 10, puis Encore relance une série', async ({ page }) => {
@@ -136,6 +151,8 @@ test('niveaux : tous cochés au départ, au moins un exigé, envoyés au serveur
   for (const c of cases) await expect(c).toBeChecked();
   for (const c of cases) await c.uncheck();
   await expect(page.getByRole('button', { name: 'Commencer' })).toBeDisabled();
+  // un bouton éteint se voit éteint
+  await expect(page.getByRole('button', { name: 'Commencer' })).toHaveCSS('opacity', '0.5');
   expect(urls).toHaveLength(0);
   await cases[0]!.check();
   await cases[1]!.check();

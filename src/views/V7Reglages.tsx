@@ -7,6 +7,7 @@ import type { Reglages } from '../core/storage';
 import { versionServeur } from '../core/sync';
 import { useApp, useEnvoi } from '../state';
 import { MiniClavier } from '../ui/MiniClavier';
+import { FlecheRetour } from '../ui/Icones';
 import v from './vues.module.css';
 import u from '../ui/ui.module.css';
 
@@ -86,7 +87,7 @@ export function V7Reglages() {
     <div className={v.ecran}>
       <header className={v.entete}>
         <button className={v.retour} onClick={() => envoi({ type: 'vue', vue: 'V1' })} aria-label="Revenir">
-          ←
+          <FlecheRetour />
         </button>
         <span />
         <span />
@@ -166,7 +167,7 @@ export function V7Reglages() {
               <b>Notre compte</b>
               <br />
               <span className={v.promessePalier}>
-                Pour retrouver la progression des enfants sur un autre ordinateur. Facultatif.
+                Pour retrouver la progression des enfants sur un autre ordinateur.
               </span>
             </span>
             <button className={v.petitBouton} onClick={demanderLaPorte}>

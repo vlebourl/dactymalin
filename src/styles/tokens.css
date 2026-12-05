@@ -35,6 +35,10 @@
   --orange-pale: #f4e3d1;
   --orange-pale-forte: #e8cbab;
 
+  /* Grammaire seulement (#190) : le surlignage des indices après une erreur.
+     Le seul rouge de l'app — le clavier, lui, n'en porte jamais. */
+  --rouge-pale: #f5cccc;
+
   /* Plancher de lisibilité des légendes de touche (cahier : 18 px). */
   --legende-min: 18px;
   /* Légende secondaire (le chiffre des rangées shiftées) : jamais sous 16 px. */
