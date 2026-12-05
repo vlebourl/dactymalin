@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { creeListe, ouvrir } from './helpers/app';
-import { espionnerLaVoix } from './helpers/voix';
+import { espionnerLaVoix, voixDuServeur } from './helpers/voix';
 
 test.use({ hasTouch: true });
 
@@ -185,6 +185,7 @@ test('un glissement tactile simulé vers la gauche avance la rangée', async ({ 
 for (const dictee of [false, true]) {
   test(`souris : glisser depuis ${dictee ? 'En dictée' : 'une liste'}, relâcher dehors puis cliquer`, async ({ page }) => {
     await espionnerLaVoix(page, 'presente');
+    await voixDuServeur(page);
     const listes = await sixListes(page);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });

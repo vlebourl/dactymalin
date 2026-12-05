@@ -32,7 +32,7 @@ export function V1Accueil() {
      COMPTE, la disposition vient de CET appareil, et les deux peuvent ne pas
      s'accorder. Mieux vaut pas de carte qu'une carte sans rien à taper. */
   const jouables = app.listes.filter((liste) => estJouable(liste, app.disposition));
-  const voixDictee = useVoixDictee();
+  const voixDictee = useVoixDictee(jouables);
   const { changerDeMode } = useContext(ContexteMode);
 
   return (
@@ -102,11 +102,13 @@ export function V1Accueil() {
         {jouables.length > 0 && (
           <BibliothequeAccueil listes={jouables} voixDictee={voixDictee} />
         )}
-        {/* Une dictée muette est impossible à réussir : pas de repli. */}
-        {jouables.length > 0 && voixDictee === false && (
+        {/* Une dictée muette est impossible à réussir, et la voix du navigateur
+            disait mal certains mots : sans les sons de Piper, la dictée reste
+            fermée, et on dit pourquoi. */}
+        {jouables.some((liste) => voixDictee(liste) === false) && (
           <p className={v.ligneClavier}>
-            Il manque une voix française sur cet appareil. Un parent peut en ajouter une dans les
-            réglages du système.
+            La voix de la dictée n’est pas encore sur cet appareil. Elle se télécharge dès qu’il
+            est connecté à Internet.
           </p>
         )}
 
@@ -145,7 +147,13 @@ export function V1Accueil() {
 }
 
 /** Une seule rangée : le nombre de listes ne change jamais la hauteur de l'accueil. */
-function BibliothequeAccueil({ listes, voixDictee }: { listes: Liste[]; voixDictee: boolean | null }) {
+function BibliothequeAccueil({
+  listes,
+  voixDictee,
+}: {
+  listes: Liste[];
+  voixDictee: (liste: Liste) => boolean | null;
+}) {
   const envoi = useEnvoi();
   const bande = useRef<HTMLUListElement>(null);
   const [bords, setBords] = useState({ avant: false, apres: false });
@@ -256,7 +264,7 @@ function BibliothequeAccueil({ listes, voixDictee }: { listes: Liste[]; voixDict
                 le porter. */}
             <button
               className={v.carteDictee}
-              disabled={!voixDictee}
+              disabled={!voixDictee(liste)}
               aria-describedby={`liste-${liste.id}`}
               onClick={() => {
                 amorcerLaVoix();

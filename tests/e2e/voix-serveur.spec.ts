@@ -6,8 +6,9 @@ import { frapper, frapperFausse } from './helpers/keyboard';
 const lettresAudio = JSON.parse(readFileSync(new URL('../../src/data/voix-lettres.json', import.meta.url), 'utf8')) as Record<string, string>;
 
 /**
- * #124 — la dictée parle avec la voix du SERVEUR (Piper) quand il en a une, et
- * retombe sur celle du navigateur sans que rien ne se voie.
+ * #124 — la dictée parle avec la voix du SERVEUR (Piper), et avec elle seule :
+ * un mot n'est jamais dit par le navigateur, qui en prononçait mal certains.
+ * Lettres et consignes, elles, gardent le navigateur en repli.
  *
  * Piper n'existe que dans l'image de production : ici, les deux routes
  * `/api/voix/*` sont jouées par le harnais. Aucun son n'est réellement émis —
@@ -83,15 +84,22 @@ test('le mot est dit par la voix du serveur, pas par celle du navigateur', async
   expect(await lire(page, '__dits')).not.toContain('chat');
 });
 
-test('voix du serveur en panne : le navigateur prend le relais, la dictée continue', async ({ page }) => {
+test('son du mot en panne : le navigateur ne prend pas le relais, le haut-parleur redemande', async ({ page }) => {
   await espionner(page, { voixNavigateur: true });
   await serveurVocal(page, 503);
   await lancerLaDictee(page);
 
-  await expect.poll(() => lire(page, '__dits')).toEqual(['chat']);
+  // Fenêtre d’observation : aucune voix ne doit dire le mot à la place de Piper.
+  await page.waitForTimeout(400);
+  expect(await lire(page, '__dits')).toEqual([]);
   expect(await lire(page, '__joues')).toEqual([]);
   await frapper(page, 'fr-FR', 'c');
   await expect(page.locator('[data-mot]')).toHaveText('c___');
+
+  // un échec ne se retient pas : le son revenu, le haut-parleur le fait dire
+  await serveurVocal(page, 200);
+  await page.getByRole('button', { name: 'Réécouter le mot' }).click();
+  await expect.poll(() => lire(page, '__joues')).toEqual(['chat']);
 });
 
 test('sans voix française sur l’appareil, la voix du serveur suffit à ouvrir la dictée', async ({ page }) => {
@@ -100,35 +108,46 @@ test('sans voix française sur l’appareil, la voix du serveur suffit à ouvrir
   await lancerLaDictee(page);
 
   await expect.poll(() => lire(page, '__joues')).toEqual(['chat']);
-  await expect(page.getByText('Il manque une voix française')).toHaveCount(0);
+  await expect(page.getByText('La voix de la dictée n’est pas encore')).toHaveCount(0);
 });
 
-/* Revue #124 : le repli comparait l'URL demandée à `audio.src`, que le
-   navigateur réécrit — l'apostrophe y devient `%27`. Pour « c'est », la
-   comparaison échouait toujours : ni voix du serveur, ni repli, un mot MUET. */
-test("un mot à apostrophe n'est jamais muet quand la voix du serveur tombe", async ({ page }) => {
+/* Revue #124 : le son demandé se comparait à `audio.src`, que le navigateur
+   réécrit — l'apostrophe y devient `%27`. « c'est » restait MUET. Le son gardé
+   sur l'appareil se retrouve par la même adresse : même piège. */
+test('un mot à apostrophe est dit, et gardé sur l’appareil', async ({ page }) => {
   await espionner(page, { voixNavigateur: true });
-  await serveurVocal(page, 503);
+  await serveurVocal(page, 200);
   await lancerLaDictee(page, "c'est");
-  await expect.poll(() => lire(page, '__dits')).toEqual(["c'est"]);
+  await expect.poll(() => lire(page, '__joues')).toEqual(["c'est"]);
+  expect(await lire(page, '__dits')).toEqual([]);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const cache = await caches.open('tapeavecmoi-voix-v1');
+        return !!(await cache.match(`/api/voix/mot?mot=${encodeURIComponent("c'est")}`));
+      }),
+    )
+    .toBe(true);
 });
 
-/* Revue #124 : une synthèse coincée dans la file du serveur laissait l'enfant
-   dans le silence, jusqu'à vingt secondes par mot. */
-test('voix du serveur trop lente : le navigateur parle sans attendre', async ({ page }) => {
+/* Le mot n'a qu'une voix : si elle tarde, on l'attend — passer la parole au
+   navigateur, c'est risquer un mot mal dit. */
+test('voix du serveur lente : le mot attend Piper, le navigateur se tait', async ({ page }) => {
   await espionner(page, { voixNavigateur: true });
   await page.route('**/api/voix/etat', (r) => r.fulfill({ json: { disponible: true } }));
-  await page.route('**/api/voix/mot*', () => {
-    /* jamais de réponse */
+  await page.route('**/api/voix/mot*', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 3500));
+    await r.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from('RIFF') });
   });
   await lancerLaDictee(page);
-  await expect.poll(() => lire(page, '__dits'), { timeout: 6000 }).toEqual(['chat']);
+  await expect.poll(() => lire(page, '__joues'), { timeout: 8000 }).toEqual(['chat']);
+  expect(await lire(page, '__dits')).toEqual([]);
 });
 
 /* Revue #124 : un seul échec de `/etat` (réseau qui tousse) était retenu pour
    toute la vie de la page — sur une tablette jamais rechargée, la voix du
    serveur ne revenait plus. */
-test("un échec passager de l'état n'écarte pas la voix du serveur pour de bon", async ({ page }) => {
+test("une panne passagère du serveur ne ferme pas la dictée pour de bon", async ({ page }) => {
   await espionner(page, { voixNavigateur: true });
   /* Une PANNE, pas « la première requête » : le harnais charge la page deux
      fois avant d'arriver à l'accueil. */
@@ -137,14 +156,19 @@ test("un échec passager de l'état n'écarte pas la voix du serveur pour de bon
     panne ? r.abort() : r.fulfill({ json: { disponible: true } }),
   );
   await page.route('**/api/voix/mot*', (r) =>
-    r.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from('RIFF') }),
+    panne ? r.abort() : r.fulfill({ status: 200, contentType: 'audio/wav', body: Buffer.from('RIFF') }),
   );
-  await lancerLaDictee(page);
-  await expect.poll(() => lire(page, '__dits')).toEqual(['chat']); // 1re fois : repli
+  await ouvrir(page, 'fr-FR', 3, true, 'Joueur 1', 'decouverte', 2, 600_000);
+  await creeListe(page, 'Semaine 12', ['chat']);
+  await page.reload();
+  await page.waitForSelector('body[data-vue="V1"]');
+  await expect(page.getByText('La voix de la dictée n’est pas encore')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'En dictée' })).toBeDisabled();
 
+  // le réseau revient : rouvrir l'accueil suffit, sans recharger la page
   panne = false;
-  await page.getByRole('button', { name: 'Quitter la leçon' }).click();
-  await page.getByRole('button', { name: "Oui, j'arrête" }).click();
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: 'Revenir' }).click();
   await page.waitForSelector('body[data-vue="V1"]');
   await page.getByRole('button', { name: 'En dictée' }).click();
   await expect.poll(() => lire(page, '__joues')).toEqual(['chat']);

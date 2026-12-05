@@ -16,7 +16,7 @@ const base = env.DATABASE_URL ? creerBase(env.DATABASE_URL) : undefined;
 const piper = creerSynthese(env);
 /* Un mot d'essai AU DÉMARRAGE : un binaire présent mais incapable de tourner
    (bibliothèque manquante, modèle corrompu) annoncerait une voix qui ne dit
-   rien — et sur un appareil sans voix française, une dictée muette. */
+   rien — et la dictée, qui n'a pas d'autre voix, serait muette. */
 const synthese = piper && (await piper('bonjour')) ? piper : null;
 const syntheses = new Set<Promise<Buffer | null>>();
 const syntheseSuivie: Synthese | null = synthese && ((mot, lenteur) => {
@@ -25,7 +25,7 @@ const syntheseSuivie: Synthese | null = synthese && ((mot, lenteur) => {
   void travail.finally(() => syntheses.delete(travail)).catch(() => {});
   return travail;
 });
-if (piper && !synthese) console.error('Piper est là mais ne synthétise rien : la dictée parlera avec la voix du navigateur.');
+if (piper && !synthese) console.error('Piper est là mais ne synthétise rien : la dictée reste fermée sur les appareils qui n’ont pas déjà ses sons.');
 const racineClient = fileURLToPath(new URL('../../dist', import.meta.url));
 
 /* `serveStatic` rend la main quand le fichier n'existe pas : le repli SPA de
@@ -42,11 +42,12 @@ const serveur = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   /* Le commit et l'heure de démarrage dans la première ligne des logs :
      c'est là qu'on les cherche quand on doute de ce qui tourne (#105). */
   console.log(
-    /* …et si la voix du serveur est là : sans elle la dictée marche, mais
-       avec la voix du navigateur — autant le lire ici que le deviner. */
+    /* …et si la voix du serveur est là : sans elle, la dictée ne s'ouvre que
+       sur les appareils qui ont déjà ses sons — autant le lire ici que le
+       deviner. Lettres et consignes, elles, passent au navigateur. */
     `DactyMalin ${IDENTIFIANT.version} ${IDENTIFIANT.commit ?? 'sans commit'} ` +
       `démarré ${IDENTIFIANT.demarre} — http://localhost:${info.port} (${env.NODE_ENV}, ` +
-      `voix ${synthese ? 'Piper' : 'du navigateur'})`,
+      `voix ${synthese ? 'Piper' : 'absente'})`,
   );
 });
 

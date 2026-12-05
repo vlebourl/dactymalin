@@ -34,7 +34,7 @@ beforeEach(() => {
 const appels = () => readFileSync(journal, 'utf8').split('\n').filter(Boolean);
 
 describe('synthèse vocale du serveur', () => {
-  it("n'existe pas sans Piper : le client retombera sur la voix du navigateur", () => {
+  it("n'existe pas sans Piper : la dictée n'a alors que les sons déjà gardés", () => {
     expect(creerSynthese({}, dossier)).toBeNull();
     expect(creerSynthese({ PIPER_BIN: '/nulle/part', PIPER_MODELE: '/rien.onnx' }, dossier)).toBeNull();
   });
