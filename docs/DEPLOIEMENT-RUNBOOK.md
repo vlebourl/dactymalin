@@ -4,17 +4,26 @@ Tout est en place. Ce document sert le jour où quelque chose cloche.
 
 ## En une phrase
 
-Un push sur `main` déclenche le déploiement, **sans webhook** : le workflow
-`Vérifications` (types, tests, e2e, build) tourne d'abord ; s'il est vert, le
-workflow `deploy.yml` part sur le runner auto-hébergé `homelab-runner`, qui
-vit dans le réseau et appelle l'API Coolify en localhost. Coolify reconstruit
-alors l'image depuis le `Dockerfile` et remplace le conteneur ; celui-ci
-sauvegarde la base, migre, puis démarre.
+Publier une **release GitHub** dont le tag a la forme `v1.2.3` déclenche le
+déploiement, **sans webhook** (depuis le 5 décembre 2026). Une fusion sur
+`main` ne déploie plus rien : on fusionne autant de PR qu'on veut, et la mise
+en production part quand la release est publiée.
+
+Un service de déploiement, hors de ce dépôt, lit toutes les trois minutes les
+releases publiques du dépôt. Il prend la plus récente (ni brouillon, ni
+préversion), vérifie que le workflow `Vérifications` (types, tests, e2e,
+build) est vert sur son commit après un push sur `main`, puis appelle l'API
+Coolify. Coolify reconstruit alors l'image depuis le `Dockerfile` et remplace
+le conteneur ; celui-ci sauvegarde la base, migre, puis démarre.
+
+La release doit donc désigner un commit qui a été la tête de `main` : le
+commit de fusion d'une PR convient. Pour changer de commit, publier une
+nouvelle release ; un tag déplacé n'est pas relu.
 
 Un webhook GitHub → Coolify a été essayé et abandonné : Coolify est derrière
-Cloudflare, qui répond « Just a moment… » (403) aux POST de GitHub. Le runner
-auto-hébergé contourne le problème en appelant Coolify depuis l'intérieur du
-réseau — aucune connexion entrante, donc rien à traverser.
+Cloudflare, qui répond « Just a moment… » (403) aux POST de GitHub. Le service
+appelle Coolify depuis l'intérieur du réseau — aucune connexion entrante,
+donc rien à traverser.
 
 ## Les coordonnées
 
@@ -24,7 +33,7 @@ réseau — aucune connexion entrante, donc rien à traverser.
 | Clone par Coolify | `https://github.com/vlebourl/dactymalin.git`, dépôt public, aucune clé |
 | Hôte Coolify | `ssh lyra@coolify`, API sur `localhost:8000/api/v1`. Son adresse LAN n'est pas écrite ici : le dépôt est public (#140) |
 | Application | `typing-app`, projet `tape-avec-moi` (noms Coolify, pas renommés). UUID dans le secret GitHub `COOLIFY_APP_UUID`, et dans `COOLIFY_APP_UUID` en local pour `npm run deploy` |
-| Déclencheur | `.github/workflows/deploy.yml`, sur le runner auto-hébergé `homelab-runner` — appelle l'API Coolify en localhost, aucun webhook |
+| Déclencheur | Une release GitHub publiée, tag `v1.2.3`. Le service de déploiement vit hors de ce dépôt ; `.github/workflows/deploy.yml` ne fait que suivre le verdict des vérifications de `main` |
 | Base | `typing-app-db`, PostgreSQL 17 (UUID lisible dans Coolify) |
 | Sauvegarde planifiée | tous les jours à 03:00 (UUID lisible dans Coolify) |
 | Port hôte | **3003** → 3000 dans le conteneur |
@@ -58,8 +67,14 @@ l'exécution : un identifiant qui a l'air juste en mentant serait pire que le
 
 ## Déployer
 
-Pousser sur `main` suffit. `npm run deploy` reste utile pour redéployer sans
-pousser, ou quand on veut le verdict et les logs sous les yeux :
+Publier une release suffit :
+
+```sh
+gh release create v1.2.3 --target main --generate-notes
+```
+
+`npm run deploy` reste utile pour redéployer sans release, ou quand on veut
+le verdict et les logs sous les yeux :
 
 ```sh
 npm run deploy      # scripts/deployer.sh : déclenche, attend, montre les logs si ça casse
@@ -163,5 +178,6 @@ suffit.
    `push --force`.
 3. Le workflow `Vérifications` (types, tests unitaires, tests serveur, e2e,
    build) tourne sur chaque PR et sur `main`. **Le déploiement n'est déclenché
-   qu'après son verdict vert** : une fusion rouge n'atteint pas la production
+   qu'après son verdict vert** : une release sur un commit rouge n'atteint pas
+   la production
    (et une issue d'alerte s'ouvre automatiquement si `main` reste rouge).
