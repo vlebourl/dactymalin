@@ -4,17 +4,26 @@ Tout est en place. Ce document sert le jour où quelque chose cloche.
 
 ## En une phrase
 
-Un push sur `main` déclenche le déploiement, **sans webhook** : le workflow
-`Vérifications` (types, tests, e2e, build) tourne d'abord ; s'il est vert, le
-workflow `deploy.yml` part sur le runner auto-hébergé `homelab-runner`, qui
-vit dans le réseau et appelle l'API Coolify en localhost. Coolify reconstruit
-alors l'image depuis le `Dockerfile` et remplace le conteneur ; celui-ci
-sauvegarde la base, migre, puis démarre.
+Publier une **release GitHub** dont le tag a la forme `v1.2.3` déclenche le
+déploiement, **sans webhook** (depuis le 5 décembre 2026). Une fusion sur
+`main` ne déploie plus rien : on fusionne autant de PR qu'on veut, et la mise
+en production part quand la release est publiée.
+
+Un service de déploiement, hors de ce dépôt, lit toutes les trois minutes les
+releases publiques du dépôt. Il prend la plus récente (ni brouillon, ni
+préversion), vérifie que le workflow `Vérifications` (types, tests, e2e,
+build) est vert sur son commit après un push sur `main`, puis appelle l'API
+Coolify. Coolify reconstruit alors l'image depuis le `Dockerfile` et remplace
+le conteneur ; celui-ci sauvegarde la base, migre, puis démarre.
+
+La release doit donc désigner un commit qui a été la tête de `main` : le
+commit de fusion d'une PR convient. Pour changer de commit, publier une
+nouvelle release ; un tag déplacé n'est pas relu.
 
 Un webhook GitHub → Coolify a été essayé et abandonné : Coolify est derrière
-Cloudflare, qui répond « Just a moment… » (403) aux POST de GitHub. Le runner
-auto-hébergé contourne le problème en appelant Coolify depuis l'intérieur du
-réseau — aucune connexion entrante, donc rien à traverser.
+Cloudflare, qui répond « Just a moment… » (403) aux POST de GitHub. Le service
+appelle Coolify depuis l'intérieur du réseau — aucune connexion entrante,
+donc rien à traverser.
 
 ## Les coordonnées
 
@@ -24,7 +33,7 @@ réseau — aucune connexion entrante, donc rien à traverser.
 | Clone par Coolify | `https://github.com/vlebourl/dactymalin.git`, dépôt public, aucune clé |
 | Hôte Coolify | `ssh lyra@coolify`, API sur `localhost:8000/api/v1`. Son adresse LAN n'est pas écrite ici : le dépôt est public (#140) |
 | Application | `typing-app`, projet `tape-avec-moi` (noms Coolify, pas renommés). UUID dans le secret GitHub `COOLIFY_APP_UUID`, et dans `COOLIFY_APP_UUID` en local pour `npm run deploy` |
-| Déclencheur | `.github/workflows/deploy.yml`, sur le runner auto-hébergé `homelab-runner` — appelle l'API Coolify en localhost, aucun webhook |
+| Déclencheur | Une release GitHub publiée, tag `v1.2.3`. Le service de déploiement vit hors de ce dépôt ; `.github/workflows/deploy.yml` ne fait que suivre le verdict des vérifications de `main` |
 | Base | `typing-app-db`, PostgreSQL 17 (UUID lisible dans Coolify) |
 | Sauvegarde planifiée | tous les jours à 03:00 (UUID lisible dans Coolify) |
 | Port hôte | **3003** → 3000 dans le conteneur |
@@ -58,8 +67,14 @@ l'exécution : un identifiant qui a l'air juste en mentant serait pire que le
 
 ## Déployer
 
-Pousser sur `main` suffit. `npm run deploy` reste utile pour redéployer sans
-pousser, ou quand on veut le verdict et les logs sous les yeux :
+Publier une release suffit :
+
+```sh
+gh release create v1.2.3 --target main --generate-notes
+```
+
+`npm run deploy` reste utile pour redéployer sans release, ou quand on veut
+le verdict et les logs sous les yeux :
 
 ```sh
 npm run deploy      # scripts/deployer.sh : déclenche, attend, montre les logs si ça casse
@@ -84,6 +99,7 @@ saine. Le conteneur en cours n'est remplacé qu'une fois le nouveau démarré.
 | Webhook GitHub renvoyant 403 | Cloudflare défie les POST de GitHub (« Just a moment… ») | ne pas utiliser de webhook : le runner appelle Coolify en localhost |
 | Le bouton Google est absent en production | une seule des deux variables du fournisseur est posée, ou aucune | vérifier `GET /api/config` ; poser `GOOGLE_CLIENT_ID` **et** `GOOGLE_CLIENT_SECRET` dans Coolify, puis redéployer |
 | 403 `Invalid origin` sur la connexion ET la création de compte | le domaine ouvert par le parent n'est pas dans `FRONTEND_URL` | ajouter l'origine à `FRONTEND_URL` (liste séparée par des virgules), redéployer. Diagnostic : le corps de la réponse dit `{"code":"INVALID_ORIGIN"}` — et un `curl` ne le reproduit PAS, Better Auth ne vérifiant l'origine que si la requête porte un cookie |
+| L’exercice « Passé, présent ou futur ? » est absent du menu Grammaire | ce compte n'a pas enregistré de clé Anthropic : aucune clé ne se pose dans Coolify, elle se saisit **par compte** dans l'espace parent (« Mode grammaire »), vérifiée puis stockée chiffrée avec `BETTER_AUTH_SECRET` | vérifier `GET /api/grammaire/etat` (connecté) ; saisir la clé dans l'espace parent. Recommander au parent de fixer une limite de dépense dans la console Anthropic. Changer `BETTER_AUTH_SECRET` rend les clés enregistrées illisibles : chaque parent la ressaisit |
 | Google répond `redirect_uri_mismatch` | l'URI déclarée dans la console Google diffère du chemin réel | déclarer `https://dacty.tiarkaerell.com/api/auth/callback/google` — le chemin vient de `basePath: '/api/auth'` |
 | Un appareil de la famille sert une VIEILLE version | le service worker (`public/sw.js`) garde la coquille de l'application sur la machine | il est en RÉSEAU D'ABORD : un rechargement en ligne suffit. S'il faut forcer, changer le nom `CACHE` dans `sw.js` — l'activation efface alors tous les caches d'avant |
 
@@ -147,10 +163,21 @@ suffit.
 
 1. **Avant chaque migration**, le conteneur déclenche une sauvegarde Coolify et
    attend son succès. Échec, absence de sauvegarde planifiée, ou temps dépassé :
-   le démarrage est refusé et l'ancienne révision reste en ligne.
+   le démarrage est refusé et la migration n'est pas appliquée. **Le site, lui,
+   tombe** : l'application publie un port fixe sur l'hôte, donc Coolify arrête
+   l'ancien conteneur avant de démarrer le nouveau (pas de déploiement sans
+   coupure). Si le nouveau conteneur ne démarre pas, le site répond 502 jusqu'à
+   ce qu'une révision saine soit redéployée. Pour rétablir vite : dans Coolify,
+   fixer `git_commit_sha` sur le dernier commit sain, redéployer, puis remettre
+   `HEAD` une fois la cause corrigée. Chaque déploiement normal provoque aussi
+   une coupure de quelques secondes (502 bref), acceptée.
+   Constat du 21 novembre 2026 : le jeton `COOLIFY_API_TOKEN` révoqué a bloqué
+   la sauvegarde ; le site a renvoyé 502 jusqu'au retour à la révision
+   précédente.
 2. Les migrations sont appliquées par `drizzle-kit migrate`, jamais par un
    `push --force`.
 3. Le workflow `Vérifications` (types, tests unitaires, tests serveur, e2e,
    build) tourne sur chaque PR et sur `main`. **Le déploiement n'est déclenché
-   qu'après son verdict vert** : une fusion rouge n'atteint pas la production
+   qu'après son verdict vert** : une release sur un commit rouge n'atteint pas
+   la production
    (et une issue d'alerte s'ouvre automatiquement si `main` reste rouge).

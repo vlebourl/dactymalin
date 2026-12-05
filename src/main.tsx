@@ -1,13 +1,19 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { grammaireDisponible, type IdExercice } from './core/grammaire';
 import { profilInitial } from './core/profils';
 import lettresAudio from './data/voix-lettres.json';
 import { compteCourant, listesDistantes, synchroniserProfils, type Compte } from './core/sync';
-import { FournisseurApp } from './state';
+import { FournisseurApp, retourDeRattachement } from './state';
 import { BandeauCompte } from './ui/BandeauCompte';
 import { Garde } from './ui/Garde';
+import { ContexteMode } from './ui/mode';
+import { ChoixMode } from './views/ChoixMode';
 import { Connexion } from './views/Connexion';
+import { VGrammaire } from './views/VGrammaire';
+import { VGrammaireBanque } from './views/VGrammaireBanque';
+import { MenuGrammaire } from './views/MenuGrammaire';
 import { V0Profils } from './views/V0Profils';
 import u from './ui/ui.module.css';
 import './styles/tokens.css';
@@ -15,8 +21,32 @@ import './styles/tokens.css';
 /* Le choix du joueur précède tout : l'état de l'app se charge depuis la clé
    du profil choisi — son identifiant SERVEUR. `key` remonte l'arbre entier au
    changement de joueur. */
-function Joueur({ compte }: { compte: Compte }) {
+function Joueur({
+  compte,
+  tempsDisponible,
+  rafraichirGrammaire,
+}: {
+  compte: Compte;
+  tempsDisponible: boolean;
+  rafraichirGrammaire: () => Promise<void>;
+}) {
   const [idProfil, setIdProfil] = useState<string | null>(() => profilInitial());
+  /* Sans clé, l’orthographe reste l’entrée directe. « Changer de mode »
+     donne aussi accès aux exercices de grammaire en banque. */
+  const [mode, setMode] = useState<'orthographe' | 'grammaire' | null>(() =>
+    tempsDisponible && !retourDeRattachement() ? null : 'orthographe',
+  );
+  /* Exercice de grammaire choisi dans le menu ; null = on est au menu. */
+  const [exercice, setExercice] = useState<IdExercice | null>(null);
+  const changerMode = (m: 'orthographe' | 'grammaire' | null) => {
+    setExercice(null);
+    setMode(m);
+  };
+  const choisirProfil = (id: string) => {
+    setExercice(null);
+    setMode(tempsDisponible ? null : 'orthographe');
+    setIdProfil(id);
+  };
   /* Le bandeau est posé ICI, au-dessus du choix du joueur ET du commutateur de
      vues : il couvre donc tous les écrans, n'est écrit qu'une fois, et ne se
      démonte à aucun changement de vue ni de joueur. */
@@ -25,13 +55,48 @@ function Joueur({ compte }: { compte: Compte }) {
       <BandeauCompte compte={compte} />
       <div className={u.contenuAppli}>
         {!idProfil ? (
-          <V0Profils onChoix={setIdProfil} />
-        ) : (
-          <FournisseurApp idProfil={idProfil} key={idProfil}>
+          <V0Profils onChoix={choisirProfil} />
+        ) : mode === null ? (
+          <ChoixMode onChoix={changerMode} />
+        ) : mode === 'grammaire' ? (
+          /* Menu et exercice partagent le même FournisseurApp (même clé) : pas de remontage. */
+          <FournisseurApp
+            idProfil={idProfil}
+            key={idProfil}
+            repereVue={exercice ? 'GRAMMAIRE' : 'MENU_GRAMMAIRE'}
+          >
             <Garde>
-              <App />
+              {exercice === 'temps' ? (
+                <VGrammaire
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={() => setExercice(null)}
+                />
+              ) : exercice ? (
+                <VGrammaireBanque
+                  key={exercice}
+                  exercice={exercice}
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={() => setExercice(null)}
+                />
+              ) : (
+                <MenuGrammaire
+                  tempsDisponible={tempsDisponible}
+                  onChoix={setExercice}
+                  changerDeMode={() => changerMode(null)}
+                />
+              )}
             </Garde>
           </FournisseurApp>
+        ) : (
+          <ContexteMode.Provider
+            value={{ changerDeMode: () => changerMode(null), rafraichirGrammaire }}
+          >
+            <FournisseurApp idProfil={idProfil} key={idProfil}>
+              <Garde>
+                <App />
+              </Garde>
+            </FournisseurApp>
+          </ContexteMode.Provider>
         )}
       </div>
     </div>
@@ -43,6 +108,7 @@ function Joueur({ compte }: { compte: Compte }) {
    parent déjà connecté. */
 function Racine() {
   const [compte, setCompte] = useState<Compte | null | undefined>(undefined);
+  const [tempsDisponible, setTempsDisponible] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -52,6 +118,7 @@ function Racine() {
          un stockage qu'on est en train de réécrire. Un échec (hors ligne) ne
          doit jamais empêcher de jouer : le cache local prend alors le relais. */
       if (c) await synchroniserProfils().catch(() => {});
+      if (c) setTempsDisponible(await grammaireDisponible());
       setCompte(c);
     })();
   }, []);
@@ -66,12 +133,19 @@ function Racine() {
        joue ? » repartirait sinon avec la bibliothèque de sa session d'avant.
        On ne fait qu'emplir le cache — l'écran la lira au montage. */
     await listesDistantes().catch(() => {});
+    setTempsDisponible(await grammaireDisponible());
     setCompte(c);
   };
 
   if (compte === undefined) return <Attente />;
   if (!compte) return <Connexion onConnecte={(c) => void entrer(c)} />;
-  return <Joueur compte={compte} />;
+  return (
+    <Joueur
+      compte={compte}
+      tempsDisponible={tempsDisponible}
+      rafraichirGrammaire={async () => setTempsDisponible(await grammaireDisponible())}
+    />
+  );
 }
 
 function Attente() {

@@ -29,7 +29,7 @@ test('le compte est lisible sur chaque écran, sans se recharger', async ({ page
 
   await passer(() => page.getByRole('button', { name: 'Ma carte du clavier' }).click(), 'V6');
   await passer(() => page.getByLabel('Revenir').click(), 'V1');
-  await passer(() => page.getByRole('button', { name: 'Changer' }).click(), 'V2');
+  await passer(() => page.getByRole('button', { name: 'Changer', exact: true }).click(), 'V2');
   await passer(() => page.getByLabel('Revenir').click(), 'V1');
   await passer(() => page.getByLabel('Réglages').click(), 'V7');
   await passer(() => page.getByRole('button', { name: 'Ouvrir' }).click(), 'V9');

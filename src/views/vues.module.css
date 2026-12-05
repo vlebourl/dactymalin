@@ -162,21 +162,6 @@
   transform: translateY(-1px);
 }
 
-.bandeauTouches {
-  text-align: center;
-  font-size: clamp(15px, 1.3vw, 17px);
-  color: var(--encre-doux);
-}
-
-/* Aucun `text-transform: uppercase` ici : c'est LUI qui imprimait « É È À Ç »
-   au palier 5 alors que le clavier juste en dessous écrit `é è à ç`. La mise
-   en capitale est faite en amont, et seulement sur les lettres ASCII. */
-.bandeauTouches strong {
-  color: var(--encre);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-}
-
 /* Où en est-on : la leçon (le palier) au-dessus, le bloc en dessous. Tout y
    est volontairement discret — trait fin, teintes douces, aucune couleur vive.
    La couleur vive reste réservée aux touches allumées : sur cet écran, le mot
@@ -449,10 +434,6 @@
   height: 0;
   overflow: hidden;
   transition: opacity 200ms ease;
-}
-
-.aideMain {
-  position: absolute;
 }
 
 .aideOverlay {
@@ -1377,4 +1358,127 @@
 
 .accueilAvecListes > button {
   padding-block: 12px;
+}
+
+/* ------------------------------------------------------------ Grammaire */
+
+.centreGrammaire {
+  justify-content: safe center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 6px;
+}
+
+.centreGrammaire > * {
+  flex-shrink: 0;
+}
+
+.menuGrammaire {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  width: min(100%, 760px);
+}
+
+.carteGrammaire {
+  flex-direction: column;
+  padding: 14px 18px;
+}
+
+.carteGrammaire strong {
+  font-size: clamp(20px, 2.4vw, 28px);
+}
+
+.phraseGrammaire {
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 24ch;
+}
+
+.reponseTuiles {
+  width: min(100%, 34rem);
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--teal-pale);
+  font-size: clamp(20px, 3.2vw, 32px);
+  line-height: 1.3;
+}
+
+.reponseTuiles p {
+  margin: 0;
+}
+
+.choixGrammaire .tuileGrammaire {
+  min-height: 56px;
+  padding: 12px clamp(16px, 3vw, 32px);
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+.tuileUtilisee {
+  visibility: hidden;
+}
+
+.indiceGrammaire {
+  background: var(--teal-pale-forte);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+}
+
+.indiceGrammaireErreur {
+  background: #f5cccc;
+}
+
+.choixGrammaire {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Le retour ne repose pas sur la couleur seule : coche, croix et texte. */
+.choixJuste {
+  background: var(--teal-pale-forte);
+  border-color: var(--teal-vif);
+  color: var(--encre);
+}
+
+.choixRate {
+  background: var(--orange-pale);
+  border-color: var(--orange-vif);
+}
+
+.niveauxGrammaire {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.niveauGrammaire {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  font-size: clamp(18px, 2vw, 24px);
+  cursor: pointer;
+}
+
+.niveauGrammaire input {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  accent-color: var(--teal-vif);
+  cursor: pointer;
+}
+
+.retourGrammaire {
+  min-height: 1.5em;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 500;
 }

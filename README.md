@@ -35,10 +35,11 @@ sur `main`, avec un Postgres éphémère sur le port 55432.
 
 ## Déployer
 
-Un push sur `main` déclenche le déploiement une fois la CI (`Vérifications`)
-verte : le workflow `deploy.yml` appelle l'API Coolify depuis le runner
-auto-hébergé, sans webhook. Détails, vérifications et retour arrière :
-`docs/DEPLOIEMENT-RUNBOOK.md`. `npm run deploy` redéploie sans pousser.
+Publier une **release GitHub** dont le tag a la forme `v1.2.3` déclenche le
+déploiement, si la CI (`Vérifications`) est verte sur son commit. Une fusion
+sur `main` ne déploie rien : plusieurs PR peuvent partir dans une seule mise
+en production. Détails, vérifications et retour arrière :
+`docs/DEPLOIEMENT-RUNBOOK.md`.
 
 ## Carte des dossiers
 
