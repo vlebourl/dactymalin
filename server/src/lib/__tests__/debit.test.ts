@@ -41,7 +41,7 @@ describe('limites montées sur les routes', () => {
     expect((await liste('a')).status).toBe(429);
     expect((await liste('b')).status).toBe(400);
     const etat = (id: string) => app.request('/api/voix/etat', { headers: { 'x-test-user': id } });
-    for (let i = 0; i < 120; i++) expect((await etat('a')).status).toBe(200);
+    for (let i = 0; i < 1200; i++) expect((await etat('a')).status).toBe(200);
     expect((await etat('a')).status).toBe(429);
     expect((await etat('b')).status).toBe(200);
   });

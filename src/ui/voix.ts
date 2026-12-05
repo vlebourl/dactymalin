@@ -92,14 +92,6 @@ async function garder(cache: Cache, adresse: string, son: Response): Promise<voi
   prevenir();
 }
 
-/**
- * Pause entre deux téléchargements. `/api/voix` accepte 120 requêtes par
- * minute et PAR COMPTE : à une par seconde, deux appareils de la maison qui se
- * remplissent en même temps restent dessous, avec de quoi servir le mot que la
- * dictée demande pendant ce temps. Un refus (429) rendrait ce mot muet.
- */
-const PAUSE_MS = 1000;
-
 /** Les mots dont le son reste à faire venir, dans l'ordre où ils viendront. */
 let file: string[] = [];
 let enCours = false;
@@ -139,9 +131,8 @@ async function telechargerLaFile(): Promise<void> {
       const r = await fetch(adresse);
       if (estUnSon(r)) {
         await garder(cache, adresse, r);
-        await new Promise((ok) => setTimeout(ok, PAUSE_MS));
       } else if (r.status !== 404) {
-        return; // 503 sans Piper, 429 au-delà du débit : inutile d'insister
+        return; // 503 sans Piper, 429 d'un serveur débordé : inutile d'insister
       }
     }
   } catch {

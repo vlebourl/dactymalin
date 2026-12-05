@@ -28,7 +28,11 @@ export function routesVoix(base: Base, auth: Auth, synthese: Synthese | null) {
   const app = new Hono<AvecCompte>();
 
   app.use('*', exigeSession(auth));
-  app.use('*', limiterDebit(120, 60_000));
+  /* Large : une tablette neuve fait venir toute la bibliothèque d'un coup, un
+     son après l'autre. Ce qui protège le CPU, c'est la synthèse — une à la
+     fois, file bornée, mots du compte seulement (`lib/voix.ts`) ; ce plafond
+     n'arrête qu'une boucle folle. */
+  app.use('*', limiterDebit(1200, 60_000));
 
   app.get('/etat', (c) => c.json({ disponible: synthese !== null }));
 
