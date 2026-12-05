@@ -28,7 +28,7 @@ async function ouvrirMenuSansTemps(page: Page, status = 200) {
 
 test('état en erreur 500 : les exercices en banque restent accessibles', async ({ page }) => {
   await ouvrirMenuSansTemps(page, 500);
-  await expect(page.getByRole('button', { name: /Singulier ou pluriel/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Les noms', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
 });
 
@@ -97,7 +97,7 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   await ouvrirMenuSansTemps(page);
   // Cette valeur conserve l’ordre de la banque et rend le premier exemple reproductible.
   await page.evaluate(() => { Math.random = () => 0.999; });
-  await page.getByRole('button', { name: 'Singulier ou pluriel ?', exact: true }).click();
+  await page.getByRole('button', { name: 'Les noms', exact: true }).click();
   await page.getByRole('button', { name: /Trouve le nombre du groupe/ }).click();
   await expect(page.getByText('le petit chat', { exact: true })).toBeVisible();
   await expect(page.locator('mark')).toHaveCount(0);
@@ -128,4 +128,34 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   await expect(page.getByRole('group', { name: 'Ta réponse' }).locator('mark')).toHaveText(['les', 's', 's']);
   await page.getByRole('button', { name: 'Suivant' }).click();
   await expect(page.getByText('Mets le groupe au singulier.')).toBeVisible();
+});
+
+test('nom propre ou nom commun : le mot cité se classe, même en début de phrase', async ({ page }) => {
+  await ouvrirMenuSansTemps(page);
+  // Cette valeur conserve l’ordre de la banque : la Loire, puis Lundi.
+  await page.evaluate(() => { Math.random = () => 0.999; });
+  await page.getByRole('button', { name: 'Les noms', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Singulier ou pluriel/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Change le nombre/ })).toBeVisible();
+  await page.getByRole('button', { name: /Nom propre ou nom commun/ }).click();
+  await expect(page.getByRole('heading', { name: 'Le mot « Loire » est-il un nom propre ou un nom commun ?' }))
+    .toBeVisible();
+  await expect(page.locator('[data-enonce]')).toHaveText('Le bateau descend la Loire.');
+  await expect(page.locator('mark')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nom commun', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Nom propre. « Loire » est le nom d’un fleuve précis : il garde sa majuscule, même après « la ».',
+  );
+  const indice = page.locator('[data-enonce] mark');
+  await expect(indice).toHaveText('Loire');
+  await expect(indice).toHaveCSS('background-color', 'rgb(245, 204, 204)');
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await expect(page.getByText('Question 2 sur 10')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Le mot « Lundi » est-il un nom propre ou un nom commun ?' }))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Nom commun', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Bravo !');
+  await expect(page.locator('[data-enonce] mark')).toHaveText('Lundi');
+  await page.getByRole('button', { name: 'Suivant' }).click();
+  await expect(page.getByText('Question 3 sur 10')).toBeVisible();
 });

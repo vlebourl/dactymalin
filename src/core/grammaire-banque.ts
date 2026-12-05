@@ -1,4 +1,5 @@
 import { PHRASES_PAR_SERIE } from './grammaire';
+import { QUESTIONS_PROPRE_COMMUN } from './grammaire-noms';
 
 export type Question = {
   enonce: string;
@@ -406,6 +407,7 @@ export const BANQUES = {
   negation: QUESTIONS_NEGATION,
   nombre: QUESTIONS_NOMBRE,
   changement: QUESTIONS_CHANGEMENT,
+  propre_commun: QUESTIONS_PROPRE_COMMUN,
 };
 
 export function assemblerTuiles(tuiles: readonly string[]): string {

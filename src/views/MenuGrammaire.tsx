@@ -7,7 +7,7 @@ import u from '../ui/ui.module.css';
 const THEMES: readonly { titre: string; exercices: readonly IdExercice[] }[] = [
   { titre: 'Passé, présent ou futur ?', exercices: ['temps'] },
   { titre: 'Affirmatif ou négatif ?', exercices: ['forme', 'negation'] },
-  { titre: 'Singulier ou pluriel ?', exercices: ['nombre', 'changement'] },
+  { titre: 'Les noms', exercices: ['propre_commun', 'nombre', 'changement'] },
 ];
 
 export function MenuGrammaire({
