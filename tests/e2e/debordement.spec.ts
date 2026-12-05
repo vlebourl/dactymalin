@@ -52,7 +52,7 @@ test.describe('aucun débordement horizontal', () => {
 
         await mesurer('V1');
         for (const [vue, bouton] of VUES) {
-          if (bouton) await page.getByRole('button', { name: bouton }).click();
+          if (bouton) await page.getByRole('button', { name: bouton, exact: true }).click();
           else await page.getByLabel('Réglages').click();
           await expect(page.locator('body')).toHaveAttribute('data-vue', vue);
           await mesurer(vue);
