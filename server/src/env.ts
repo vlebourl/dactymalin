@@ -47,6 +47,12 @@ const schema = z.object({
    */
   PIPER_BIN: z.string().min(1).optional(),
   PIPER_MODELE: z.string().min(1).optional(),
+  /**
+   * Où garder les sons synthétisés. Dans l'image, un dossier prévu pour un
+   * volume persistant : les sons survivent alors aux déploiements. Absent, ou
+   * impossible à écrire : le dossier temporaire du système.
+   */
+  VOIX_CACHE: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof schema>;

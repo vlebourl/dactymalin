@@ -1,9 +1,11 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync } from 'node:fs';
 import { readdir, readFile, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import type { Socket } from 'node:net';
+import type { Readable, Writable } from 'node:stream';
 
 /**
  * La voix de la dictée, synthétisée PAR LE SERVEUR (#124) : Piper, embarqué
@@ -34,32 +36,54 @@ export const FILE_MAX = 300;
 /**
  * Sons gardés au-delà desquels le cache est VIDÉ. Un foyer plein, c'est 3 000
  * mots ; ce plafond ne sert qu'à empêcher un compte malveillant de remplir le
- * disque (~60 Ko par mot). ponytail: tout jeter plutôt qu'une éviction fine —
- * resynthétiser coûte 200 ms par mot.
+ * disque (~60 Ko par mot, donc ~300 Mo au plus). ponytail: tout jeter plutôt
+ * qu'une éviction fine — resynthétiser coûte ~40 ms par mot.
  */
 const CACHE_MAX = 5000;
 
-/** Un mot isolé se synthétise en ~200 ms ; au-delà, Piper est bloqué. */
+/** Un mot isolé se synthétise en ~40 ms, modèle chargé ; au-delà, Piper est bloqué. */
 const DELAI_MAX_MS = 20_000;
+
+/** Sans demande pendant ce temps, Piper est arrêté : sa mémoire est rendue. */
+const REPOS_MAX_MS = 5 * 60_000;
 
 /** Lenteur d'une CONSIGNE : une phrase à la lenteur d'une dictée traînerait. */
 export const LENTEUR_CONSIGNE = 1.1;
 
 export type Synthese = (texte: string, lenteur?: number) => Promise<Buffer | null>;
 
-type EnvVoix = { PIPER_BIN?: string; PIPER_MODELE?: string };
+type EnvVoix = { PIPER_BIN?: string; PIPER_MODELE?: string; VOIX_CACHE?: string };
 
-export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | null {
+/** Le dossier des sons de cette voix sous `racine`, ou `null` si on ne peut pas y écrire. */
+function dossierDesSons(racine: string, modele: string): string | null {
+  const dossier = join(racine, `voix-${basename(modele)}`);
+  try {
+    mkdirSync(dossier, { recursive: true });
+    accessSync(dossier, constants.W_OK);
+    return dossier;
+  } catch {
+    return null;
+  }
+}
+
+export function creerSynthese(env: EnvVoix, racineCache = env.VOIX_CACHE ?? tmpdir()): Synthese | null {
   const { PIPER_BIN: bin, PIPER_MODELE: modele } = env;
   if (!bin || !modele || !existsSync(bin) || !existsSync(modele)) return null;
 
-  /* ponytail: cache sur le disque du CONTENEUR — il repart vide à chaque
-     déploiement, et chaque mot se resynthétise une fois (~200 ms). Une table
-     en base le rendrait durable, au prix d'une migration ; à faire si les
-     listes grossissent ou si le CPU de l'hôte peine. La voix est DANS le chemin,
-     la lenteur dans le nom du fichier : en changer ne ressert aucun vieux son. */
-  const dossier = join(racineCache, `voix-${basename(modele)}`);
-  mkdirSync(dossier, { recursive: true });
+  /* Les sons sont GARDÉS d'un déploiement à l'autre quand `VOIX_CACHE` désigne
+     un volume persistant (c'est le cas dans l'image, voir `Dockerfile`) : un
+     mot n'est synthétisé qu'une fois pour toutes. Un volume où l'on ne peut
+     pas écrire ne doit pas fermer la dictée : on se rabat sur le disque du
+     conteneur, qui repart vide à chaque déploiement. La voix est DANS le
+     chemin, la lenteur dans le nom du fichier : en changer ne ressert aucun
+     vieux son. */
+  let dossier = dossierDesSons(racineCache, modele);
+  if (!dossier) {
+    console.error(`Impossible d'écrire les sons dans ${racineCache} : ils sont gardés dans ${tmpdir()} et seront perdus au prochain déploiement.`);
+    dossier = dossierDesSons(tmpdir(), modele);
+    if (!dossier) return null;
+  }
+  const sons = dossier;
 
   /* UNE synthèse à la fois : Piper prend un cœur entier, et une liste de
      trente mots préchauffée d'un coup ne doit pas affamer le serveur qui sert
@@ -69,6 +93,65 @@ export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | 
   let enAttente = 0;
   const enCours = new Map<string, Promise<Buffer | null>>();
 
+  /* Piper RESTE lancé, modèle chargé, et lit ses demandes ligne à ligne
+     (`--json-input`) : charger le modèle coûte ~250 ms, dire un mot ~40. Le
+     relancer à chaque mot faisait payer le chargement à chaque mot. La lenteur
+     est un réglage du PROCESSUS : un Piper par lenteur. */
+  type Piper = {
+    processus: ChildProcessByStdio<Writable, Readable, null>;
+    /** La demande en cours attend UNE ligne de Piper : le chemin du son écrit. */
+    repondre: ((reussi: boolean) => void) | null;
+    repos: ReturnType<typeof setTimeout> | null;
+  };
+  const pipers = new Map<number, Piper>();
+
+  const lancer = (lenteur: number): Piper => {
+    const processus = spawn(
+      bin,
+      ['--model', modele, '--length_scale', String(lenteur), '--json-input', '--quiet'],
+      { stdio: ['pipe', 'pipe', 'ignore'] },
+    );
+    const piper: Piper = { processus, repondre: null, repos: null };
+    const finir = (reussi: boolean) => {
+      const repondre = piper.repondre;
+      piper.repondre = null;
+      repondre?.(reussi);
+    };
+    const perdu = () => {
+      if (pipers.get(lenteur) === piper) pipers.delete(lenteur);
+      if (piper.repos) clearTimeout(piper.repos);
+      finir(false);
+    };
+    processus.on('error', perdu);
+    processus.on('close', perdu);
+    processus.stdin.on('error', () => {});
+    processus.stdout.on('data', (morceau: Buffer) => {
+      if (morceau.includes(10)) finir(true);
+    });
+    /* Un Piper au repos ne retient pas le serveur qui s'arrête. */
+    processus.unref();
+    (processus.stdin as Socket).unref();
+    (processus.stdout as Socket).unref();
+    pipers.set(lenteur, piper);
+    return piper;
+  };
+
+  const demander = (phrase: string, lenteur: number, sortie: string): Promise<boolean> =>
+    new Promise<boolean>((resoudre) => {
+      const piper = pipers.get(lenteur) ?? lancer(lenteur);
+      if (piper.repos) clearTimeout(piper.repos);
+      const garde = setTimeout(() => piper.processus.kill('SIGKILL'), DELAI_MAX_MS);
+      piper.repondre = (reussi) => {
+        clearTimeout(garde);
+        if (reussi) {
+          piper.repos = setTimeout(() => piper.processus.kill(), REPOS_MAX_MS);
+          piper.repos.unref();
+        }
+        resoudre(reussi);
+      };
+      piper.processus.stdin.write(`${JSON.stringify({ text: phrase, output_file: sortie })}\n`);
+    });
+
   const synthetiser = async (
     phrase: string,
     lenteur: number,
@@ -76,30 +159,12 @@ export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | 
   ): Promise<Buffer | null> => {
     /* AVANT d'écrire : le brouillon vit dans ce dossier, le vider après
        emporterait le son qu'on vient de produire. */
-    if ((await readdir(dossier)).length > CACHE_MAX) {
-      await rm(dossier, { recursive: true, force: true });
-      mkdirSync(dossier, { recursive: true });
+    if ((await readdir(sons)).length > CACHE_MAX) {
+      await rm(sons, { recursive: true, force: true });
+      mkdirSync(sons, { recursive: true });
     }
     const brouillon = `${chemin}.${process.pid}.tmp`;
-    const reussi = await new Promise<boolean>((resoudre) => {
-      const piper = spawn(
-        bin,
-        ['--model', modele, '--length_scale', String(lenteur), '--output_file', brouillon],
-        { stdio: ['pipe', 'ignore', 'ignore'] },
-      );
-      const garde = setTimeout(() => piper.kill('SIGKILL'), DELAI_MAX_MS);
-      piper.on('error', () => {
-        clearTimeout(garde);
-        resoudre(false);
-      });
-      piper.on('close', (code) => {
-        clearTimeout(garde);
-        resoudre(code === 0);
-      });
-      piper.stdin.on('error', () => {});
-      piper.stdin.end(`${phrase}\n`);
-    });
-    if (!reussi) {
+    if (!(await demander(phrase, lenteur, brouillon))) {
       await rm(brouillon, { force: true });
       return null;
     }
@@ -109,13 +174,13 @@ export function creerSynthese(env: EnvVoix, racineCache = tmpdir()): Synthese | 
   };
 
   return (texte, lenteur = LENTEUR_DICTEE) => {
-    /* Piper lit UNE phrase par ligne : un retour à la ligne dans le texte en
-       ferait deux énoncés. Le point final pose la voix — un mot nu est dit
+    /* UNE phrase, UN énoncé : les blancs du texte, retours à la ligne compris,
+       deviennent des espaces. Le point final pose la voix — un mot nu est dit
        avec l'intonation d'une phrase coupée ; une phrase déjà finie le garde. */
     const propre = texte.replace(/\s+/g, ' ').trim();
     const phrase = /[.!?…]$/.test(propre) ? propre : `${propre}.`;
     const cle = createHash('sha256').update(`${lenteur}|${phrase}`).digest('hex');
-    const chemin = join(dossier, `${cle}.wav`);
+    const chemin = join(sons, `${cle}.wav`);
 
     const deja = enCours.get(chemin);
     if (deja) return deja;

@@ -103,6 +103,16 @@ saine. Le conteneur en cours n'est remplacé qu'une fois le nouveau démarré.
 | Google répond `redirect_uri_mismatch` | l'URI déclarée dans la console Google diffère du chemin réel | déclarer `https://dacty.tiarkaerell.com/api/auth/callback/google` — le chemin vient de `basePath: '/api/auth'` |
 | Un appareil de la famille sert une VIEILLE version | le service worker (`public/sw.js`) garde la coquille de l'application sur la machine | il est en RÉSEAU D'ABORD : un rechargement en ligne suffit. S'il faut forcer, changer le nom `CACHE` dans `sw.js` — l'activation efface alors tous les caches d'avant |
 
+## La voix de la dictée
+
+Piper et sa voix sont dans l'image. Les sons synthétisés sont gardés dans
+`/var/cache/voix` (`VOIX_CACHE`), où Coolify monte le volume persistant
+`voix-piper` : un mot n'est synthétisé qu'une fois, déploiements compris.
+Sans ce volume, ou s'il n'est pas inscriptible, la voix marche quand même : les
+sons vont dans le dossier temporaire du conteneur et sont refaits après chaque
+déploiement (le journal de démarrage le dit). Supprimer le volume ne perd rien
+d'irremplaçable.
+
 ## Le service worker
 
 Depuis #3, l'application démarre sans réseau : `public/sw.js` garde sa coquille

@@ -39,6 +39,17 @@ RUN apt-get update \
 # celle du navigateur : c'est le régime du développement et de la CI.
 ENV PIPER_BIN=/opt/piper/piper
 ENV PIPER_MODELE=/opt/voix/fr_FR-siwis-medium.onnx
+# Piper est ESSAYÉ pendant la construction, dans le régime du serveur : lancé
+# une fois, une demande JSON par ligne. Un binaire qui ne tourne pas dans cette
+# image doit faire échouer la construction, pas fermer la dictée en production.
+RUN printf '%s\n' '{"text":"bonjour.","output_file":"/tmp/essai.wav"}' \
+    | "$PIPER_BIN" --model "$PIPER_MODELE" --length_scale 1.35 --json-input --quiet \
+ && test "$(head -c 4 /tmp/essai.wav)" = RIFF && rm /tmp/essai.wav
+# Les sons synthétisés. Coolify y monte un volume persistant : un mot n'est
+# synthétisé qu'une fois pour toutes, déploiements compris. Le dossier
+# appartient à `node` pour qu'un volume neuf en hérite.
+ENV VOIX_CACHE=/var/cache/voix
+RUN mkdir -p "$VOIX_CACHE" && chown node:node "$VOIX_CACHE"
 
 # Le build et le serveur partagent ce modèle : les lettres statiques sont
 # synthétisées pendant le build, avec la voix exacte de la dictée au runtime.
