@@ -76,6 +76,12 @@ export async function creeListe(page: Page, nom: string, mots: string[]): Promis
   return ((await r.json()) as { id: string }).id;
 }
 
+/** Rend à l'app son entrée réelle : le choix du mode, dès le prochain chargement. */
+export const avecChoixDuMode = (page: Page) =>
+  page.addInitScript(() => {
+    (globalThis as { __entreeDirecte?: boolean }).__entreeDirecte = false;
+  });
+
 /** Clé de progression du profil joué par ce test. */
 export function cleProfil(page: Page): string {
   const id = profilDe.get(page);
@@ -91,6 +97,10 @@ function graineProfil(page: Page, id: string, nom: string) {
         'tapeavecmoi.profils',
         JSON.stringify({ version: 2, actif: idProfil, liste: [{ id: idProfil, nom: prenom }] }),
       );
+      /* Presque tous les parcours visent l'orthographe : ils y entrent sans
+         passer par le choix du mode. Ceux qui visent ce choix appellent
+         `avecChoixDuMode` avant de recharger. */
+      (globalThis as { __entreeDirecte?: boolean }).__entreeDirecte = true;
     },
     [id, nom] as [string, string],
   );

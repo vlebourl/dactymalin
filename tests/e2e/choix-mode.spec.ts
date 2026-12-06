@@ -1,16 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ouvrir } from './helpers/app';
+import { avecChoixDuMode, ouvrir } from './helpers/app';
 
-const etat = (page: Page, corps: { status: number; json: unknown }) =>
-  page.route('**/api/grammaire/etat', (r) =>
-    r.fulfill({ status: corps.status, contentType: 'application/json', body: JSON.stringify(corps.json) }),
-  );
-
-test('grammaire disponible : choix du mode au lancement, retour possible', async ({ page }) => {
-  /* `ouvrir` attend V1 : on le laisse passer avec la grammaire indisponible,
-     puis on la déclare disponible et on relance l'app. */
+test('le choix du mode ouvre l’app, et l’orthographe permet d’y revenir', async ({ page }) => {
+  /* `ouvrir` entre droit dans l'orthographe ; on rend à l'app son entrée
+     réelle, puis on la relance. */
   await ouvrir(page);
-  await etat(page, { status: 200, json: { disponible: true } });
+  await avecChoixDuMode(page);
   await page.reload();
   await page.waitForSelector('body[data-vue="MODE"]');
   await page.getByRole('button', { name: 'Orthographe' }).click();
@@ -19,23 +14,22 @@ test('grammaire disponible : choix du mode au lancement, retour possible', async
   await page.waitForSelector('body[data-vue="MODE"]');
 });
 
-async function ouvrirMenuSansTemps(page: Page, status = 200) {
-  await etat(page, { status, json: { disponible: false } });
+async function ouvrirMenu(page: Page) {
   await ouvrir(page);
   await page.getByRole('button', { name: 'Changer de mode' }).click();
   await page.getByRole('button', { name: 'Grammaire' }).click();
 }
 
-test('état en erreur 500 : les exercices en banque restent accessibles', async ({ page }) => {
-  await ouvrirMenuSansTemps(page, 500);
-  await expect(page.getByRole('button', { name: 'Les noms', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
+test('le menu propose les trois thèmes', async ({ page }) => {
+  await ouvrirMenu(page);
+  for (const theme of ['Passé, présent ou futur ?', 'Affirmatif ou négatif ?', 'Les noms']) {
+    await expect(page.getByRole('button', { name: theme, exact: true })).toBeVisible();
+  }
 });
 
-test('sans clé, une phrase peut être classée et corrigée', async ({ page }) => {
-  await ouvrirMenuSansTemps(page);
+test('une phrase peut être classée et corrigée', async ({ page }) => {
+  await ouvrirMenu(page);
   await page.evaluate(() => { Math.random = () => 0.999; });
-  await expect(page.getByRole('button', { name: /Passé, présent ou futur/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Affirmatif ou négatif ?', exact: true }).click();
   await page.getByRole('button', { name: /Affirmative ou négative/ }).click();
   await expect(page.getByText('Question 1 sur 10')).toBeVisible();
@@ -53,7 +47,7 @@ test('sans clé, une phrase peut être classée et corrigée', async ({ page }) 
 });
 
 test('les tuiles groupées composent la réponse au fil des clics', async ({ page }) => {
-  await ouvrirMenuSansTemps(page);
+  await ouvrirMenu(page);
   await page.evaluate(() => { Math.random = () => 0.999; });
   await page.getByRole('button', { name: 'Affirmatif ou négatif ?', exact: true }).click();
   await page.getByRole('button', { name: /Mets la phrase à la forme négative/ }).click();
@@ -94,7 +88,7 @@ test('les tuiles groupées composent la réponse au fil des clics', async ({ pag
 });
 
 test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles', async ({ page }) => {
-  await ouvrirMenuSansTemps(page);
+  await ouvrirMenu(page);
   // Cette valeur conserve l’ordre de la banque et rend le premier exemple reproductible.
   await page.evaluate(() => { Math.random = () => 0.999; });
   await page.getByRole('button', { name: 'Les noms', exact: true }).click();
@@ -131,7 +125,7 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
 });
 
 test('nom propre ou nom commun : le mot cité se classe, même en début de phrase', async ({ page }) => {
-  await ouvrirMenuSansTemps(page);
+  await ouvrirMenu(page);
   // Cette valeur conserve l’ordre de la banque : la Loire, puis Lundi.
   await page.evaluate(() => { Math.random = () => 0.999; });
   await page.getByRole('button', { name: 'Les noms', exact: true }).click();

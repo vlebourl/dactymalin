@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { grammaireDisponible, type IdExercice } from './core/grammaire';
+import type { IdExercice } from './core/grammaire';
 import { profilInitial } from './core/profils';
 import lettresAudio from './data/voix-lettres.json';
 import { compteCourant, listesDistantes, synchroniserProfils, type Compte } from './core/sync';
@@ -21,20 +21,16 @@ import './styles/tokens.css';
 /* Le choix du joueur précède tout : l'état de l'app se charge depuis la clé
    du profil choisi — son identifiant SERVEUR. `key` remonte l'arbre entier au
    changement de joueur. */
-function Joueur({
-  compte,
-  tempsDisponible,
-  rafraichirGrammaire,
-}: {
-  compte: Compte;
-  tempsDisponible: boolean;
-  rafraichirGrammaire: () => Promise<void>;
-}) {
+/* Les tests de bout en bout visent presque tous l'orthographe : leur harnais
+   pose ce drapeau pour y entrer sans passer par le choix du mode. */
+const entreeDirecte = () => (globalThis as { __entreeDirecte?: boolean }).__entreeDirecte === true;
+
+function Joueur({ compte }: { compte: Compte }) {
   const [idProfil, setIdProfil] = useState<string | null>(() => profilInitial());
-  /* Sans clé, l’orthographe reste l’entrée directe. « Changer de mode »
-     donne aussi accès aux exercices de grammaire en banque. */
+  /* L'enfant choisit son mode en entrant. Au retour d'un rattachement de
+     compte, on rouvre l'espace parent, qui vit dans l'orthographe. */
   const [mode, setMode] = useState<'orthographe' | 'grammaire' | null>(() =>
-    tempsDisponible && !retourDeRattachement() ? null : 'orthographe',
+    retourDeRattachement() || entreeDirecte() ? 'orthographe' : null,
   );
   /* Exercice de grammaire choisi dans le menu ; null = on est au menu. */
   const [exercice, setExercice] = useState<IdExercice | null>(null);
@@ -52,7 +48,7 @@ function Joueur({
   const choisirProfil = (id: string) => {
     setExercice(null);
     setQuitte(null);
-    setMode(tempsDisponible ? null : 'orthographe');
+    setMode(entreeDirecte() ? 'orthographe' : null);
     setIdProfil(id);
   };
   /* Le bandeau est posé ICI, au-dessus du choix du joueur ET du commutateur de
@@ -88,7 +84,6 @@ function Joueur({
                 />
               ) : (
                 <MenuGrammaire
-                  tempsDisponible={tempsDisponible}
                   depuis={quitte}
                   onChoix={setExercice}
                   changerDeMode={() => changerMode(null)}
@@ -97,9 +92,7 @@ function Joueur({
             </Garde>
           </FournisseurApp>
         ) : (
-          <ContexteMode.Provider
-            value={{ changerDeMode: () => changerMode(null), rafraichirGrammaire }}
-          >
+          <ContexteMode.Provider value={{ changerDeMode: () => changerMode(null) }}>
             <FournisseurApp idProfil={idProfil} key={idProfil}>
               <Garde>
                 <App />
@@ -117,7 +110,6 @@ function Joueur({
    parent déjà connecté. */
 function Racine() {
   const [compte, setCompte] = useState<Compte | null | undefined>(undefined);
-  const [tempsDisponible, setTempsDisponible] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -127,7 +119,6 @@ function Racine() {
          un stockage qu'on est en train de réécrire. Un échec (hors ligne) ne
          doit jamais empêcher de jouer : le cache local prend alors le relais. */
       if (c) await synchroniserProfils().catch(() => {});
-      if (c) setTempsDisponible(await grammaireDisponible());
       setCompte(c);
     })();
   }, []);
@@ -142,19 +133,12 @@ function Racine() {
        joue ? » repartirait sinon avec la bibliothèque de sa session d'avant.
        On ne fait qu'emplir le cache — l'écran la lira au montage. */
     await listesDistantes().catch(() => {});
-    setTempsDisponible(await grammaireDisponible());
     setCompte(c);
   };
 
   if (compte === undefined) return <Attente />;
   if (!compte) return <Connexion onConnecte={(c) => void entrer(c)} />;
-  return (
-    <Joueur
-      compte={compte}
-      tempsDisponible={tempsDisponible}
-      rafraichirGrammaire={async () => setTempsDisponible(await grammaireDisponible())}
-    />
-  );
+  return <Joueur compte={compte} />;
 }
 
 function Attente() {

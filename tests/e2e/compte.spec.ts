@@ -110,6 +110,7 @@ test.describe('comptes parents', () => {
     /* Et c'est la moitié « réception ». Arriver sur l'ACCUEIL et non sur le
        choix du clavier est déjà une preuve : cet appareil-ci n'a jamais choisi
        de disposition, il tient ce choix du premier. */
+    await page2.getByRole('button', { name: 'Orthographe' }).click();
     await expect(page2.locator('body')).toHaveAttribute('data-vue', 'V1');
     const recu = await sauvegarde(page2);
     expect(recu.bloc).toBe(joue.bloc);

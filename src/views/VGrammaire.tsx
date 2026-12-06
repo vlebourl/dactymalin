@@ -1,5 +1,5 @@
 import { IndicesGrammaire } from './IndicesGrammaire';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   NIVEAUX,
   PHRASES_PAR_SERIE,
@@ -8,7 +8,6 @@ import {
   serieFinie,
   type Categorie,
   type Niveau,
-  type PhraseGrammaire,
   type Serie,
 } from '../core/grammaire';
 import { useApp } from '../state';
@@ -36,33 +35,15 @@ export function VGrammaire({
 }) {
   const app = useApp();
   const [serie, setSerie] = useState<Serie>(SERIE_VIDE);
-  const [indisponible, setIndisponible] = useState(false);
   /* Niveaux cochés ; la série démarre sur « Commencer ». */
   const [niveaux, setNiveaux] = useState<Niveau[]>(NIVEAUX.map((n) => n.id));
   const [demarre, setDemarre] = useState(false);
   const vues = useRef(new Set<string>());
-  /* Phrase d'après, demandée dès qu'une phrase s'affiche. */
-  const suivante = useRef<Promise<PhraseGrammaire | null> | null>(null);
 
-  const demander = () => (suivante.current ??= phraseSuivante(vues.current, niveaux));
-
-  /* Prend la phrase préchargée (ou la demande) et l'affiche. Le `.then` ne
-     vide la réserve que si elle contient encore CETTE promesse : le double
-     montage de StrictMode ne consomme ainsi qu'une phrase. */
-  const afficherSuivante = (repart: Serie) => {
-    const p = demander();
-    void p.then((phrase) => {
-      if (suivante.current === p) suivante.current = null;
-      if (!phrase) return setIndisponible(true);
-      setSerie({ ...repart, courante: phrase, reponse: null });
-    });
-  };
+  const afficherSuivante = (repart: Serie) =>
+    setSerie({ ...repart, courante: phraseSuivante(vues.current, niveaux), reponse: null });
 
   const courante = serie.courante;
-  useEffect(() => {
-    if (courante && serie.faites < PHRASES_PAR_SERIE - 1) void demander();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courante]);
 
   const avancer = (s: Serie) => {
     if (serieFinie(s)) setSerie({ ...s, courante: null, reponse: null });
@@ -124,21 +105,8 @@ export function VGrammaire({
     );
   }
 
-  if (indisponible) {
-    return (
-      <div className={v.ecran}>
-        <div className={v.centre}>
-          <p className={v.sousTitre}>Les phrases ne sont pas disponibles pour le moment.</p>
-          <button className={[u.bouton, u.primaire, u.geant].join(' ')} onClick={changerDeMode}>
-            Changer de mode
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (!courante) {
-    if (!serieFinie(serie)) return <div aria-busy="true" />;
+    if (!serieFinie(serie)) return null;
     return (
       <div className={v.ecran}>
         <div className={v.centre}>
