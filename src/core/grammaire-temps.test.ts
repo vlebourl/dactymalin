@@ -34,8 +34,53 @@ describe('conjuguer', () => {
     ['ouvre', 'passe_compose', 2, 'a ouvert'],
     ['met', 'passe_compose', 3, 'avons mis'],
     ['écrit', 'present', 3, 'écrivons'],
+    ['va', 'present', 5, 'vont'],
+    ['va', 'imparfait', 0, 'allais'],
+    ['va', 'futur_simple', 3, 'irons'],
+    ['vient', 'futur_simple', 2, 'viendra'],
+    ['vient', 'present', 5, 'viennent'],
+    ['tient', 'futur_simple', 0, 'tiendrai'],
+    ['reçoit', 'present', 3, 'recevons'],
+    ['reçoit', 'passe_compose', 2, 'a reçu'],
+    ['rit', 'imparfait', 3, 'riions'],
+    ['court', 'futur_simple', 2, 'courra'],
+    ['cueille', 'futur_simple', 5, 'cueilleront'],
+    ['nage', 'imparfait', 5, 'nageaient'],
+    ['dort', 'passe_compose', 5, 'ont dormi'],
   ] as const)('%s, %s, personne %i → %s', (present3, temps, personne, attendu) => {
     expect(conjuguer(verbe(present3), temps, personne)).toBe(attendu);
+  });
+});
+
+describe('accord du participe avec « être »', () => {
+  it.each([
+    ['tombe', 2, 'm', 'est tombé'],
+    ['tombe', 2, 'f', 'est tombée'],
+    ['tombe', 5, 'm', 'sont tombés'],
+    ['tombe', 5, 'f', 'sont tombées'],
+    ['va', 2, 'f', 'est allée'],
+    ['vient', 5, 'f', 'sont venues'],
+    ['descend', 5, 'm', 'sont descendus'],
+    ['part', 2, 'f', 'est partie'],
+  ] as const)('%s, personne %i, %s → %s', (present3, personne, genre, attendu) => {
+    expect(conjuguer(verbe(present3), 'passe_compose', personne, genre)).toBe(attendu);
+  });
+
+  it('un verbe à « être » ne reçoit jamais un sujet au genre inconnu', () => {
+    const alea = aleaGraine(3);
+    let vus = 0;
+    for (let i = 0; i < 4_000; i++) {
+      const { phrase } = tirerPhrase(['passe_compose'], alea);
+      if (!/ (suis|es|est|sommes|êtes|sont) \p{L}+ /u.test(phrase)) continue;
+      vus++;
+      expect(phrase).toMatch(/^(Il|Elle|Ils|Elles|\p{Lu}\p{Ll}+ \p{L}|\p{Lu}\p{Ll}+ (est|sont))/u);
+      expect(phrase).not.toMatch(/^(Je|Tu|On|Nous|Vous) /);
+      /* Le féminin et le pluriel se lisent sur le participe. */
+      if (/^(Elle|Maman|Ma |La |Léa|Inès|Jade|Chloé|Emma|Lina|Zoé|Toute) /.test(phrase)) expect(phrase).toMatch(/ est \p{L}+e /u);
+      if (/^(Ils|Les garçons|Mes parents|Mes amis) /.test(phrase)) expect(phrase).toMatch(/ sont \p{L}+s /u);
+      if (/^(Elles|Les filles|Mes sœurs|Mes cousines) /.test(phrase)) expect(phrase).toMatch(/ sont \p{L}+es /u);
+    }
+    expect(vus).toBeGreaterThan(100);
   });
 });
 
@@ -57,8 +102,9 @@ describe('tirerPhrase', () => {
   });
 
   it('le marqueur ferme la phrase une fois sur deux, en minuscules', () => {
-    /* niveau, catégorie futur, marqueur « Demain », en fin, nom, « Léa », premier verbe, premier complément */
-    const valeurs = [0, 0.99, 0, 0.6, 0.6, 25.5 / NOMS.length, 0, 0];
+    /* niveau, catégorie futur, marqueur « Demain », en fin, nom, premier verbe, « Léa », premier complément */
+    const lea = NOMS.findIndex(([nom]) => nom === 'Léa');
+    const valeurs = [0, 0.99, 0, 0.6, 0.6, 0, (lea + 0.5) / NOMS.length, 0];
     let i = 0;
     expect(tirerPhrase(['marqueurs'], () => valeurs[i++]!)).toEqual({
       phrase: 'Léa chantera une chanson demain.',
@@ -103,5 +149,8 @@ describe('tirerPhrase', () => {
       expect(v.complements.length).toBeGreaterThan(0);
     }
     expect(PRONOMS.map(([, personne]) => personne)).toEqual([0, 1, 2, 2, 2, 3, 4, 5, 5]);
+    /* Aucun verbe en double, aucun complément en double dans un verbe. */
+    expect(new Set(VERBES.map((v) => v.futur[0])).size).toBe(VERBES.length);
+    for (const v of VERBES) expect(new Set(v.complements).size).toBe(v.complements.length);
   });
 });
