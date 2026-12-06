@@ -18,6 +18,7 @@ test("un compte tout neuf demande le prénom du premier enfant, il n'y a pas de 
 
   await page.getByLabel('Ton prénom').fill('Timo');
   await page.getByRole('button', { name: "C'est parti !" }).click();
+  await page.getByRole('button', { name: 'Orthographe' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
 
   // le profil existe bien SUR LE COMPTE, pas seulement dans ce navigateur
@@ -50,6 +51,7 @@ test('un prénom vide est refusé, et personne ne devient « Joueur 1 »', async
   await page.getByLabel('Ton prénom').fill('Timo');
   await expect(page.getByRole('status')).toHaveCount(0);
   await page.getByRole('button', { name: "C'est parti !" }).click();
+  await page.getByRole('button', { name: 'Orthographe' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
 });
 
@@ -102,6 +104,7 @@ test("la progression d'avant la mise à jour rejoint le premier enfant créé", 
   await page.getByRole('button', { name: "C'est parti !" }).click();
 
   // il reprend à son palier, pas à zéro, et la clé historique a disparu
+  await page.getByRole('button', { name: 'Orthographe' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-vue', 'V1');
   expect(await page.evaluate(() => localStorage.getItem('tapeavecmoi.v1'))).toBeNull();
   const { profils } = (await (await page.request.get('/api/profils')).json()) as {

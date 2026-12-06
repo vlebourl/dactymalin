@@ -59,6 +59,7 @@ test('une leçon mesurée sur un ordinateur se retrouve sur l’autre', async ({
   await connecte(page2, email);
   await assureProfil(page2, 'Timo');
   await page2.goto('/');
+  await page2.getByRole('button', { name: 'Orthographe' }).click();
   await page2.waitForSelector('body[data-vue="V1"]');
 
   // Et c'est la moitié « réception » : la leçon de l'autre appareil est là.

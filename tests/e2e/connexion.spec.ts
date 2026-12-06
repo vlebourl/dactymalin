@@ -31,6 +31,7 @@ test.describe('connexion obligatoire', () => {
     await page.getByRole('button', { name: "C'est parti !" }).click();
 
     /* Puis le choix du clavier, première étape du parcours. */
+    await page.getByRole('button', { name: 'Orthographe' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
   });
 
@@ -41,9 +42,10 @@ test.describe('connexion obligatoire', () => {
     await inscrit(page);
     await assureProfil(page, 'Timo');
     await page.goto('/');
+    await page.getByRole('button', { name: 'Orthographe' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
     await page.reload();
-    await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
+    await expect(page.locator('body')).toHaveAttribute('data-vue', 'MODE');
   });
 
   /* Le chemin « j'ai déjà un compte » : le helper e2e passe par l'API, donc
@@ -57,6 +59,7 @@ test.describe('connexion obligatoire', () => {
     await page.getByLabel('Adresse électronique').fill(email);
     await page.getByLabel(/Mot de passe/).fill(MDP_TEST);
     await page.getByRole('button', { name: 'Se connecter' }).click();
+    await page.getByRole('button', { name: 'Orthographe' }).click();
     await expect(page.locator('body')).toHaveAttribute('data-vue', 'V2');
   });
 

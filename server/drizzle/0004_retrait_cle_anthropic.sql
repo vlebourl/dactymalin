@@ -1,0 +1,1 @@
+DROP TABLE "cle_anthropic" CASCADE;

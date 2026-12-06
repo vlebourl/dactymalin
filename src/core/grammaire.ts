@@ -1,14 +1,6 @@
-/* L’exercice sur les temps demande une clé d’API. Les exercices en banque
-   restent disponibles si le serveur répond « non » ou ne répond pas. */
-export async function grammaireDisponible(): Promise<boolean> {
-  try {
-    const r = await fetch('/api/grammaire/etat', { signal: AbortSignal.timeout(5_000) });
-    if (!r.ok) return false;
-    return ((await r.json()) as { disponible?: boolean }).disponible === true;
-  } catch {
-    return false;
-  }
-}
+import { tirerPhrase, type Categorie, type Niveau, type PhraseGrammaire } from './grammaire-temps';
+
+export type { Categorie, Niveau, PhraseGrammaire };
 
 /* Exercices du mode grammaire : le menu les liste tels quels. Ajouter un
    exercice = une entrée ici (et son id dans IdExercice). */
@@ -22,47 +14,26 @@ export const EXERCICES_GRAMMAIRE: readonly { id: IdExercice; titre: string; cons
   { id: 'changement', titre: 'Change le nombre', consigne: 'Passe du singulier au pluriel ou l’inverse.' },
 ];
 
-export type Categorie = 'passe' | 'present' | 'futur';
-export type PhraseGrammaire = { phrase: string; categorie: Categorie; indices?: readonly string[] };
-
 export const PHRASES_PAR_SERIE = 10;
 
-/* Niveaux de l'exercice « temps », cochés au début (même liste que le serveur). */
-export type Niveau = 'marqueurs' | 'imparfait' | 'passe_compose';
+/* Niveaux de l'exercice « temps », cochés au début. */
 export const NIVEAUX: readonly { id: Niveau; libelle: string; exemple: string }[] = [
   { id: 'marqueurs', libelle: 'Marqueurs de temps', exemple: 'Hier, Léa a mangé une pomme.' },
   { id: 'imparfait', libelle: 'Imparfait', exemple: 'Léa mangeait une pomme.' },
   { id: 'passe_compose', libelle: 'Passé composé', exemple: 'Léa a mangé une pomme.' },
 ];
 
-async function demander(niveaux: readonly Niveau[]): Promise<PhraseGrammaire | null> {
-  try {
-    const r = await fetch(`/api/grammaire/phrase?niveaux=${niveaux.join(',')}`, {
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!r.ok) return null;
-    const p = (await r.json()) as Partial<PhraseGrammaire>;
-    if (typeof p.phrase !== 'string' || !['passe', 'present', 'futur'].includes(p.categorie ?? '')) {
-      return null;
-    }
-    const indices = Array.isArray(p.indices)
-      ? p.indices.filter((indice) => typeof indice === 'string')
-      : undefined;
-    return { ...p, ...(p.indices !== undefined ? { indices } : {}) } as PhraseGrammaire;
-  } catch {
-    return null;
-  }
-}
-
-/* Une phrase déjà vue dans la série est redemandée une fois ; si le serveur
-   persiste, on la garde plutôt que de bloquer l'enfant. */
-export async function phraseSuivante(
+/* Une phrase déjà vue dans la série est retirée, quelques fois au plus : la
+   banque est assez large pour que cela suffise presque toujours, et garder un
+   doublon vaut mieux que bloquer l'enfant. */
+export function phraseSuivante(
   dejaVues: Set<string>,
   niveaux: readonly Niveau[],
-): Promise<PhraseGrammaire | null> {
-  let p = await demander(niveaux);
-  if (p && dejaVues.has(p.phrase)) p = await demander(niveaux);
-  if (p) dejaVues.add(p.phrase);
+  alea: () => number = Math.random,
+): PhraseGrammaire {
+  let p = tirerPhrase(niveaux, alea);
+  for (let essai = 0; essai < 5 && dejaVues.has(p.phrase); essai++) p = tirerPhrase(niveaux, alea);
+  dejaVues.add(p.phrase);
   return p;
 }
 

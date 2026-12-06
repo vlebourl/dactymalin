@@ -29,6 +29,13 @@
       "when": 1795270085124,
       "tag": "0003_cle_anthropic",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796533955518,
+      "tag": "0004_retrait_cle_anthropic",
+      "breakpoints": true
     }
   ]
 }
