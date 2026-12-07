@@ -10,7 +10,7 @@ export type Question = {
   /** Mot que la consigne désigne : mis en évidence dès l'énoncé, avant la réponse. */
   cible?: string;
   marques?: readonly string[];
-} & ({ choix: readonly string[] } | { tuiles: readonly string[]; /** Les tuiles gardent cet ordre au lieu d'être mélangées. */ ordonnees?: true; longueur: number; indicesSolution: { indices?: readonly string[]; marques?: readonly string[] } });
+} & ({ choix: readonly string[] } | { tuiles: readonly string[]; longueur: number; indicesSolution: { indices?: readonly string[]; marques?: readonly string[] } });
 
 const PHRASES = [
   ['Lina joue.', 'Lina ne joue pas.'],
@@ -395,11 +395,7 @@ const QUESTIONS_CHANGEMENT: readonly Question[] = GROUPES.flatMap((groupe) =>
       enonce,
       solution,
       consigne: i === 0 ? 'Mets le groupe au pluriel.' : 'Mets le groupe au singulier.',
-      /* Rangées, pas mélangées (demande de Vincent, 7 décembre 2026) : mot
-         après mot dans l'ordre du groupe, le singulier puis le pluriel. Un
-         mot invariable (« bus », « gros ») n'a qu'une tuile. */
-      tuiles: [...new Set(mots(groupe[0]).flatMap((mot, rang) => [mot, mots(groupe[1])[rang]]))],
-      ordonnees: true as const,
+      tuiles: [...new Set([...mots(enonce), ...cible])],
       longueur: cible.length,
       marques: marquesNombre(enonce, groupe[0], i === 1),
       indicesSolution: { marques: marquesNombre(solution, groupe[0], i === 0) },
