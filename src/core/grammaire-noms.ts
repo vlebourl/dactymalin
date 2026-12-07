@@ -271,6 +271,7 @@ function question(enonce: string, mot: string, solution: (typeof SORTES_DE_NOM)[
     consigne: `Le mot « ${mot} » est-il un nom propre ou un nom commun ?`,
     choix: SORTES_DE_NOM,
     indices: [mot],
+    cible: mot,
     solution,
     indice,
   };

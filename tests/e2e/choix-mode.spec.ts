@@ -135,7 +135,11 @@ test('nom propre ou nom commun : le mot cité se classe, même en début de phra
   await expect(page.getByRole('heading', { name: 'Le mot « Loire » est-il un nom propre ou un nom commun ?' }))
     .toBeVisible();
   await expect(page.locator('[data-enonce]')).toHaveText('Le bateau descend la Loire.');
-  await expect(page.locator('mark')).toHaveCount(0);
+  // Avant la réponse, le mot à classer est désigné, sans couleur de verdict.
+  const cible = page.locator('[data-enonce] mark');
+  await expect(cible).toHaveText('Loire');
+  await expect(cible).not.toHaveCSS('background-color', 'rgb(245, 204, 204)');
+  await expect(cible).not.toHaveCSS('background-color', 'rgb(207, 232, 200)');
   await page.getByRole('button', { name: 'Nom commun', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText(
     'Nom propre. « Loire » est le nom d’un fleuve précis : il garde sa majuscule, même après « la ».',

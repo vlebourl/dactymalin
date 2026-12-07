@@ -5,13 +5,16 @@ export function IndicesGrammaire({
   indices = [],
   marques,
   juste,
+  neutre = false,
 }: {
   texte: string;
   indices?: readonly string[];
   marques?: readonly string[];
-  juste: boolean;
+  juste?: boolean;
+  /** Avant la réponse : le mot est désigné, sans vert ni rouge. */
+  neutre?: boolean;
 }) {
-  const classe = juste ? v.indiceGrammaire : `${v.indiceGrammaire} ${v.indiceGrammaireErreur}`;
+  const classe = neutre ? v.cibleGrammaire : juste ? v.indiceGrammaire : `${v.indiceGrammaire} ${v.indiceGrammaireErreur}`;
   if (marques) {
     return texte.split(' ').map((mot, index) => {
       const marque = marques[index];

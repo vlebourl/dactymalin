@@ -7,6 +7,8 @@ export type Question = {
   indice: string;
   solution: string;
   indices?: readonly string[];
+  /** Mot que la consigne désigne : mis en évidence dès l'énoncé, avant la réponse. */
+  cible?: string;
   marques?: readonly string[];
 } & ({ choix: readonly string[] } | { tuiles: readonly string[]; longueur: number; indicesSolution: { indices?: readonly string[]; marques?: readonly string[] } });
 
