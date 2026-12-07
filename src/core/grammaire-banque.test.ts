@@ -63,3 +63,17 @@ test('les marques du pluriel distinguent les terminaisons ajoutées des lettres 
   expect(BANQUES.nombre.find(({ enonce }) => enonce === 'les petites souris'))
     .toMatchObject({ marques: ['les', 's', ''] });
 });
+
+test('« Change le nombre » range ses tuiles mot après mot, singulier puis pluriel', () => {
+  const tuilesDe = (enonce: string) => {
+    const question = BANQUES.changement.find((q) => q.enonce === enonce)!;
+    if (!('tuiles' in question)) throw new Error(enonce);
+    expect(question.ordonnees).toBe(true);
+    return question.tuiles;
+  };
+  const attendues = ['la', 'les', 'clé', 'clés', 'dorée', 'dorées'];
+  expect(tuilesDe('la clé dorée')).toEqual(attendues);
+  expect(tuilesDe('les clés dorées')).toEqual(attendues);
+  // Adjectif avant le nom : l'ordre du groupe ; un mot invariable n'a qu'une tuile.
+  expect(tuilesDe('le gros sac')).toEqual(['le', 'les', 'gros', 'sac', 'sacs']);
+});

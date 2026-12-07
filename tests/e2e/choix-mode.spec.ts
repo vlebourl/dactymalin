@@ -112,7 +112,8 @@ test('le nombre se reconnaît puis se transforme avec les deux formes en tuiles'
   await page.getByRole('button', { name: /Change le nombre/ }).click();
   await expect(page.getByText('Mets le groupe au pluriel.')).toBeVisible();
   const choix = page.getByRole('group', { name: 'Tuiles disponibles' });
-  await expect(choix.getByRole('button', { name: 'le', exact: true })).toBeVisible();
+  // Tuiles rangées : chaque mot du groupe, au singulier puis au pluriel.
+  await expect(choix.getByRole('button')).toHaveText(['le', 'les', 'petit', 'petits', 'chat', 'chats']);
   for (const mot of ['les', 'petits', 'chats']) {
     await choix.getByRole('button', { name: mot, exact: true }).click();
   }

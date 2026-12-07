@@ -15,7 +15,7 @@ export function TuilesGrammaire({
   juste: boolean;
   onValider: (reponse: string) => void;
 }) {
-  const [tuiles] = useState(() => melanger(question.tuiles));
+  const [tuiles] = useState(() => (question.ordonnees ? [...question.tuiles] : melanger(question.tuiles)));
   const [ordre, setOrdre] = useState<number[]>([]);
   const selection = ordre.map((index) => tuiles[index]);
   const complete = ordre.length === question.longueur;
