@@ -57,7 +57,11 @@ export function VGrammaireBanque({
             <p className={v.phraseGrammaire} data-enonce>
               {reponse !== null
                 ? <IndicesGrammaire juste={juste} texte={question.enonce} indices={question.indices} marques={question.marques} />
-                : question.enonce}
+                : question.cible
+                  /* Le mot à classer se perdait dans la phrase : il est désigné
+                     dès l'énoncé, sans couleur de verdict. */
+                  ? <IndicesGrammaire neutre texte={question.enonce} indices={[question.cible]} />
+                  : question.enonce}
             </p>
             {'choix' in question ? (
               <div className={v.choixGrammaire}>

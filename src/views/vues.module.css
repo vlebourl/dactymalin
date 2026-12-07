@@ -1658,6 +1658,18 @@
   text-underline-offset: 0.12em;
 }
 
+/* Le mot que la consigne désigne, avant la réponse : ni vert ni rouge, qui
+   disent un verdict. */
+.cibleGrammaire {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  border-radius: 0.15em;
+  padding: 0 0.12em;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.12em;
+}
+
 .indiceGrammaireErreur {
   background: var(--rouge-pale);
 }
