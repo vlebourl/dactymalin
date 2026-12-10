@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
-  CASES_PAR_PLATEAU, casse, LETTRES_DU_PLATEAU, nouveauPlateau, resteATrouver, tirerPlateau, toucher,
+  CASES_PAR_PLATEAU, casse, LETTRES_DU_PLATEAU, nouveauPlateau, PLATEAUX_PAR_SERIE, resteATrouver,
+  tirerCibles, tirerPlateau, toucher,
   type SortePlateau,
 } from './grammaire-plateau';
 import { MOTS_COMMUNS, MOTS_PROPRES } from './grammaire-noms';
@@ -69,4 +70,15 @@ test('la sorte cherchée peut être la minuscule', () => {
   const plateau = nouveauPlateau('noms', 'minuscule', aleaFixe(3));
   const commun = plateau.cases.findIndex((c) => casse(c) === 'minuscule');
   expect(toucher(plateau, commun).trouvees).toEqual([commun]);
+});
+
+test('une série : dix plateaux, cinq pour chaque casse, dans un ordre qui change', () => {
+  const ordres = new Set<string>();
+  for (let graine = 1; graine <= 50; graine++) {
+    const cibles = tirerCibles(aleaFixe(graine));
+    expect(cibles).toHaveLength(PLATEAUX_PAR_SERIE);
+    expect(cibles.filter((c) => c === 'majuscule')).toHaveLength(5);
+    ordres.add(cibles.join(' '));
+  }
+  expect(ordres.size).toBeGreaterThan(10);
 });

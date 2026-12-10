@@ -1780,17 +1780,6 @@
 
 /* ------------------------------------------- Plateaux « Trouve tous les… » */
 
-/* Le choix du parent est UNIQUE : un rond, là où les niveaux à cocher ont un
-   carré. */
-.choixUnique input {
-  border-radius: 50%;
-}
-
-.choixUnique input:checked {
-  background-image: none;
-  box-shadow: inset 0 0 0 6px var(--fond-carte);
-}
-
 /* Combien il en reste : dit d'avance à l'enfant quand il aura fini. */
 .restePlateau {
   padding: 8px 22px;
