@@ -1777,3 +1777,125 @@
 .finSerie .phraseGrammaire {
   font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------- Plateaux « Trouve tous les… » */
+
+/* Le choix du parent est UNIQUE : un rond, là où les niveaux à cocher ont un
+   carré. */
+.choixUnique input {
+  border-radius: 50%;
+}
+
+.choixUnique input:checked {
+  background-image: none;
+  box-shadow: inset 0 0 0 6px var(--fond-carte);
+}
+
+/* Combien il en reste : dit d'avance à l'enfant quand il aura fini. */
+.restePlateau {
+  padding: 8px 22px;
+  border-radius: var(--r-bouton);
+  background: var(--teal-pale);
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.plateauGrammaire {
+  display: grid;
+  gap: 12px;
+  justify-content: center;
+}
+
+.plateauLettres {
+  grid-template-columns: repeat(4, minmax(64px, 96px));
+}
+
+.plateauNoms {
+  display: flex;
+  flex-wrap: wrap;
+  width: min(100%, 760px);
+}
+
+.casePlateau {
+  position: relative;
+  min-height: 64px;
+  border-radius: 16px;
+  background: var(--fond-carte);
+  border: 2px solid var(--liseré-fort);
+  box-shadow: var(--ombre-basse);
+  font-weight: 600;
+  line-height: 1.1;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease,
+    border-color 140ms ease, opacity 140ms ease;
+}
+
+.plateauLettres .casePlateau {
+  aspect-ratio: 1;
+  font-size: clamp(34px, 6vw, 48px);
+}
+
+.plateauNoms .casePlateau {
+  padding: 12px 22px;
+  font-size: clamp(22px, 3vw, 30px);
+}
+
+.casePlateau:hover:not([aria-disabled='true']) {
+  transform: translateY(-2px);
+}
+
+.casePlateau[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Le verdict ne repose pas sur la couleur seule : coche ou croix en pastille. */
+.caseTrouvee {
+  background: var(--vert-pale);
+  border-color: var(--vert-vif);
+  box-shadow: 0 0 0 1px var(--vert-vif);
+}
+
+.caseRatee {
+  background: var(--rouge-pale);
+  border-color: var(--rouge-vif);
+  box-shadow: 0 0 0 1px var(--rouge-vif);
+  animation: refus-case 420ms ease;
+}
+
+/* Plateau fini : les cases qui n'ont joué aucun rôle s'effacent. */
+.caseEteinte {
+  opacity: 0.5;
+}
+
+.pastillePlateau {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--fond-carte);
+  background: var(--vert-vif);
+  animation: pastille-arrive 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.caseRatee .pastillePlateau {
+  background: var(--rouge-vif);
+}
+
+@keyframes refus-case {
+  25% {
+    transform: translateX(-7px);
+  }
+  60% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes pastille-arrive {
+  from {
+    transform: scale(0);
+  }
+}

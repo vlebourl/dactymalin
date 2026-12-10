@@ -53,11 +53,13 @@ describe('phraseSuivante', () => {
 });
 
 describe('EXERCICES_GRAMMAIRE', () => {
-  it("répertorie les six exercices jouables", () => {
+  it("répertorie les huit exercices jouables", () => {
     expect(EXERCICES_GRAMMAIRE.map((e) => [e.id, e.titre])).toEqual([
       ['temps', 'Passé, présent ou futur ?'],
       ['forme', 'Affirmative ou négative ?'],
       ['negation', 'Mets la phrase à la forme négative'],
+      ['trouve_lettres', 'Trouve les lettres'],
+      ['trouve_noms', 'Trouve les noms'],
       ['propre_commun', 'Nom propre ou nom commun ?'],
       ['nombre', 'Singulier ou pluriel ?'],
       ['changement', 'Change le nombre'],
