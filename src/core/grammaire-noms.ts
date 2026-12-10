@@ -290,3 +290,10 @@ export const QUESTIONS_PROPRE_COMMUN: readonly Question[] = NOMS_PROPRES.flatMap
     ];
   },
 );
+
+/* Les mêmes noms, sans leur phrase, pour les plateaux « Trouve les noms » :
+   un nom commun y est toujours écrit sans majuscule. */
+export const MOTS_PROPRES: readonly string[] = [...new Set(NOMS_PROPRES.map(([, mot]) => mot))];
+export const MOTS_COMMUNS: readonly string[] = [
+  ...new Set(NOMS_COMMUNS.map(([, mot]) => mot.toLowerCase())),
+];

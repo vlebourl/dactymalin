@@ -43,11 +43,16 @@ export function BoutonChoix({
 /** Fin de série : le score, puis où aller. « Encore » reste le geste principal. */
 export function FinDeSerie({
   justes,
+  sur = PHRASES_PAR_SERIE,
+  quoi = ['bonne réponse', 'bonnes réponses'],
   encore,
   autreExercice,
   changerDeMode,
 }: {
   justes: number;
+  /** Longueur de la série, et ce qu'on y compte, au singulier puis au pluriel. */
+  sur?: number;
+  quoi?: readonly [string, string];
   encore: () => void;
   autreExercice: () => void;
   changerDeMode: () => void;
@@ -57,9 +62,9 @@ export function FinDeSerie({
       <div className={v.finSerie}>
         <h1 className={v.titrePetit}>Série terminée</h1>
         <p className={v.phraseGrammaire}>
-          {justes} / {PHRASES_PAR_SERIE}
+          {justes} / {sur}
         </p>
-        <p className={v.sousTitre}>{justes > 1 ? 'bonnes réponses' : 'bonne réponse'}</p>
+        <p className={v.sousTitre}>{quoi[justes > 1 ? 1 : 0]}</p>
       </div>
       <button className={[u.bouton, u.primaire, u.geant].join(' ')} onClick={encore}>
         Encore

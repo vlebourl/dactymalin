@@ -13,6 +13,7 @@ import { ChoixMode } from './views/ChoixMode';
 import { Connexion } from './views/Connexion';
 import { VGrammaire } from './views/VGrammaire';
 import { VGrammaireBanque } from './views/VGrammaireBanque';
+import { VGrammairePlateau } from './views/VGrammairePlateau';
 import { MenuGrammaire } from './views/MenuGrammaire';
 import { V0Profils } from './views/V0Profils';
 import u from './ui/ui.module.css';
@@ -72,6 +73,13 @@ function Joueur({ compte }: { compte: Compte }) {
             <Garde>
               {exercice === 'temps' ? (
                 <VGrammaire
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={autreExercice}
+                />
+              ) : exercice === 'trouve_lettres' || exercice === 'trouve_noms' ? (
+                <VGrammairePlateau
+                  key={exercice}
+                  sorte={exercice === 'trouve_lettres' ? 'lettres' : 'noms'}
                   changerDeMode={() => changerMode(null)}
                   autreExercice={autreExercice}
                 />
