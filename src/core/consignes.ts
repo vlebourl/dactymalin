@@ -1,3 +1,6 @@
+import { CONSIGNE_CASSE } from './grammaire-paire';
+import { CONSIGNES_SUITE } from './grammaire-suite';
+import { CONSIGNE_TAILLE } from './grammaire-taille';
 import type { IdParcours } from './parcours';
 
 /**
@@ -28,6 +31,21 @@ export const CONSIGNE_GUIDE: Record<IdParcours, string> = {
     "Chaque main garde son côté. Chaque doigt a sa colonne de touches. Les pouces font l'espace.",
 };
 
-const DITES = new Set<string>([...Object.values(CONSIGNE_CLAVIER), ...Object.values(CONSIGNE_GUIDE)]);
+/**
+ * Grammaire, thème « Pour commencer » (16 décembre 2026) : pour un enfant qui
+ * ne lit pas encore, la consigne est dite à l'arrivée de chaque essai, et se
+ * réécoute au haut-parleur.
+ */
+export const CONSIGNES_POUR_COMMENCER: readonly string[] = [
+  ...Object.values(CONSIGNE_CASSE),
+  ...Object.values(CONSIGNE_TAILLE),
+  ...CONSIGNES_SUITE,
+];
+
+const DITES = new Set<string>([
+  ...Object.values(CONSIGNE_CLAVIER),
+  ...Object.values(CONSIGNE_GUIDE),
+  ...CONSIGNES_POUR_COMMENCER,
+]);
 
 export const estUneConsigne = (texte: string): boolean => DITES.has(texte);

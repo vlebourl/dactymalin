@@ -20,9 +20,9 @@ async function ouvrirMenu(page: Page) {
   await page.getByRole('button', { name: 'Grammaire' }).click();
 }
 
-test('le menu propose les trois thèmes', async ({ page }) => {
+test('le menu propose les quatre thèmes', async ({ page }) => {
   await ouvrirMenu(page);
-  for (const theme of ['Passé, présent ou futur ?', 'Affirmatif ou négatif ?', 'Les noms']) {
+  for (const theme of ['Pour commencer', 'Passé, présent ou futur ?', 'Affirmatif ou négatif ?', 'Les noms']) {
     await expect(page.getByRole('button', { name: theme, exact: true })).toBeVisible();
   }
 });

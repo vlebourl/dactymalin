@@ -1,4 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useApp } from '../state';
+import { SpeakerButton } from '../ui/SpeakerButton';
+import { direConsigne, sonderLaVoixDuServeur } from '../ui/voix';
 import { PHRASES_PAR_SERIE } from '../core/grammaire';
 import { Coche, Croix } from '../ui/Icones';
 import u from '../ui/ui.module.css';
@@ -45,6 +48,7 @@ export function FinDeSerie({
   justes,
   sur = PHRASES_PAR_SERIE,
   quoi = ['bonne réponse', 'bonnes réponses'],
+  message,
   encore,
   autreExercice,
   changerDeMode,
@@ -53,6 +57,8 @@ export function FinDeSerie({
   /** Longueur de la série, et ce qu'on y compte, au singulier puis au pluriel. */
   sur?: number;
   quoi?: readonly [string, string];
+  /** Ce que la série a changé, par exemple un niveau passé. */
+  message?: string;
   encore: () => void;
   autreExercice: () => void;
   changerDeMode: () => void;
@@ -65,6 +71,7 @@ export function FinDeSerie({
           {justes} / {sur}
         </p>
         <p className={v.sousTitre}>{quoi[justes > 1 ? 1 : 0]}</p>
+        {message && <p className={v.retourGrammaire}>{message}</p>}
       </div>
       <button className={[u.bouton, u.primaire, u.geant].join(' ')} onClick={encore}>
         Encore
@@ -77,4 +84,38 @@ export function FinDeSerie({
       </button>
     </>
   );
+}
+
+/**
+ * La consigne d'un exercice « Pour commencer » : écrite, DITE à l'arrivée de
+ * chaque essai (`cle` change), et réécoutable au haut-parleur. Un enfant qui
+ * ne lit pas encore doit pouvoir jouer seul. La lecture automatique suit le
+ * réglage des sons ; le haut-parleur, lui, répond toujours.
+ */
+export function ConsigneDite({ texte, cle, children }: { texte: string; cle: string | number; children: ReactNode }) {
+  const sons = useApp().reglages.sons;
+  useEffect(() => sonderLaVoixDuServeur(), []);
+  useEffect(() => {
+    if (sons) direConsigne(texte);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dite une fois par essai
+  }, [cle]);
+  return (
+    <h1 className={`${v.titrePetit} ${v.consigneDite}`}>
+      <span>{children}</span>
+      <SpeakerButton texte={texte} libelle="Réécouter la consigne" parler={direConsigne} />
+    </h1>
+  );
+}
+
+/** Le temps de voir la bonne case en vert avant que l'essai suivant n'arrive. */
+export const PAUSE_APRES_TROUVEE_MS = 1100;
+
+/** Une fois la bonne case trouvée, l'essai suivant arrive seul : pas de « Suivant » à chercher. */
+export function useEnchainement(trouvee: boolean, numero: number, suivant: () => void): void {
+  useEffect(() => {
+    if (!trouvee) return;
+    const minuterie = setTimeout(suivant, PAUSE_APRES_TROUVEE_MS);
+    return () => clearTimeout(minuterie);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une minuterie par essai trouvé
+  }, [trouvee, numero]);
 }
