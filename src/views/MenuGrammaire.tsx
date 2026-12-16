@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { EXERCICES_GRAMMAIRE, type IdExercice } from '../core/grammaire';
 import { insecables } from '../ui/typo';
+import { amorcerLaVoix } from '../ui/voix';
 import v from './vues.module.css';
 import u from '../ui/ui.module.css';
 
 const THEMES: readonly { titre: string; exercices: readonly IdExercice[] }[] = [
+  /* Les notions d'avant la grammaire (16 décembre 2026) : comparer deux
+     tailles, situer dans une suite, puis la grande et la petite lettre. */
+  { titre: 'Pour commencer', exercices: ['grand_petit', 'avant_apres', 'majuscule_minuscule'] },
   { titre: 'Passé, présent ou futur ?', exercices: ['temps'] },
   { titre: 'Affirmatif ou négatif ?', exercices: ['forme', 'negation'] },
   { titre: 'Les noms', exercices: ['trouve_lettres', 'trouve_noms', 'propre_commun', 'nombre', 'changement'] },
@@ -38,7 +42,11 @@ export function MenuGrammaire({
             <button
               key={exercice.id}
               className={`${u.bouton} ${v.carteGrammaire}`}
-              onClick={() => onChoix(exercice.id)}
+              onClick={() => {
+                /* Dans le geste : la consigne sera dite hors de tout clic. */
+                amorcerLaVoix();
+                onChoix(exercice.id);
+              }}
             >
               <strong>{insecables(exercice.titre)}</strong>
               <span>{insecables(exercice.consigne)}</span>

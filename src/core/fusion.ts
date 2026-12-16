@@ -9,6 +9,7 @@ import {
 import type { Maitrise } from './progression';
 import { LECONS_SANS_REPETITION } from './generator';
 import { fusionnerMesures } from './mesures';
+import { fusionnerPaliers } from './grammaire-paliers';
 import type { IdParcours } from './parcours';
 
 /**
@@ -94,6 +95,7 @@ export function fusionner(
      mot qu'il portait pouvait alors revenir avec UNE seule leçon d'écart au
      lieu de trois. On réunit donc les lots, on jette les doublons, et on garde
      les plus récents. */
+  const paliersGrammaire = fusionnerPaliers(g.etat.paliersGrammaire, d.etat.paliersGrammaire);
   const exercicesRecents = unionDesLots(
     ancien.etat.exercicesRecents,
     recent.etat.exercicesRecents,
@@ -122,6 +124,8 @@ export function fusionner(
     ...(Object.keys(mesures).length ? { mesures } : {}),
     ...(dernieres.length ? { derniereLecon: Math.max(...dernieres) } : {}),
     ...(exercicesRecents?.length ? { exercicesRecents } : {}),
+    /* Acquis, comme les progressions : le palier le plus avancé gagne. */
+    ...(Object.keys(paliersGrammaire).length ? { paliersGrammaire } : {}),
   };
 }
 

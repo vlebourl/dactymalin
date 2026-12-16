@@ -4,11 +4,14 @@ export type { Categorie, Niveau, PhraseGrammaire };
 
 /* Exercices du mode grammaire : le menu les liste tels quels. Ajouter un
    exercice = une entrée ici (et son id dans IdExercice). */
-export type IdExercice = 'temps' | 'forme' | 'negation' | 'trouve_lettres' | 'trouve_noms' | 'propre_commun' | 'nombre' | 'changement';
+export type IdExercice = 'temps' | 'forme' | 'negation' | 'grand_petit' | 'avant_apres' | 'majuscule_minuscule' | 'trouve_lettres' | 'trouve_noms' | 'propre_commun' | 'nombre' | 'changement';
 export const EXERCICES_GRAMMAIRE: readonly { id: IdExercice; titre: string; consigne: string }[] = [
   { id: 'temps', titre: 'Passé, présent ou futur ?', consigne: 'Trouve le temps de la phrase.' },
   { id: 'forme', titre: 'Affirmative ou négative ?', consigne: 'Trouve la forme de la phrase.' },
   { id: 'negation', titre: 'Mets la phrase à la forme négative', consigne: 'Assemble les mots.' },
+  { id: 'grand_petit', titre: 'Le grand ou le petit ?', consigne: 'Deux formes : touche celle qu’on te demande.' },
+  { id: 'avant_apres', titre: 'Avant ou après ?', consigne: 'Une rangée : touche ce qui vient avant ou après.' },
+  { id: 'majuscule_minuscule', titre: 'La majuscule ou la minuscule ?', consigne: 'Deux lettres : touche celle qu’on te demande.' },
   { id: 'trouve_lettres', titre: 'Trouve les lettres', consigne: 'Majuscules ou minuscules : coche-les toutes.' },
   { id: 'trouve_noms', titre: 'Trouve les noms', consigne: 'Noms propres ou noms communs : coche-les tous.' },
   { id: 'propre_commun', titre: 'Nom propre ou nom commun ?', consigne: 'Classe le mot de la phrase.' },

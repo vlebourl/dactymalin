@@ -13,6 +13,9 @@ import { ChoixMode } from './views/ChoixMode';
 import { Connexion } from './views/Connexion';
 import { VGrammaire } from './views/VGrammaire';
 import { VGrammaireBanque } from './views/VGrammaireBanque';
+import { VGrammairePaire } from './views/VGrammairePaire';
+import { VGrammaireSuite } from './views/VGrammaireSuite';
+import { VGrammaireTaille } from './views/VGrammaireTaille';
 import { VGrammairePlateau } from './views/VGrammairePlateau';
 import { MenuGrammaire } from './views/MenuGrammaire';
 import { V0Profils } from './views/V0Profils';
@@ -73,6 +76,21 @@ function Joueur({ compte }: { compte: Compte }) {
             <Garde>
               {exercice === 'temps' ? (
                 <VGrammaire
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={autreExercice}
+                />
+              ) : exercice === 'grand_petit' ? (
+                <VGrammaireTaille
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={autreExercice}
+                />
+              ) : exercice === 'avant_apres' ? (
+                <VGrammaireSuite
+                  changerDeMode={() => changerMode(null)}
+                  autreExercice={autreExercice}
+                />
+              ) : exercice === 'majuscule_minuscule' ? (
+                <VGrammairePaire
                   changerDeMode={() => changerMode(null)}
                   autreExercice={autreExercice}
                 />

@@ -17,6 +17,7 @@ import {
 import { ecouterFusion, listesDistantes, MARQUEUR_RATTACHEMENT, pousser, viderLaFile } from './core/sync';
 import { fusionner } from './core/fusion';
 import { memeContenu } from './core/egalite';
+import { fusionnerPaliers, type IdExercicePalier } from './core/grammaire-paliers';
 import { cleDe } from './core/profils';
 import { estMaitrisee, noterOccurrence } from './core/progression';
 import { etapeFinie, ETAPE_MAX, LECONS_PAR_ETAPE, parcoursFini, type IdParcours } from './core/parcours';
@@ -130,6 +131,8 @@ export type Action =
      sens. Rien n'est enregistré dans la maîtrise ni les mesures. */
   | { type: 'leconFaite'; etape: number; lecon: number }
   | { type: 'guideDoigtVu' }
+  /* Une série d'un exercice « Pour commencer » vient de faire passer un palier. */
+  | { type: 'palierGrammaire'; exercice: IdExercicePalier; palier: number }
   | { type: 'leconTerminee'; bilan: BilanBloc }
   | { type: 'fusionRecue'; avant: Sauvegarde; apres: Sauvegarde }
   | { type: 'verrMaj'; actif: boolean };
@@ -137,7 +140,8 @@ export type Action =
 /** Les données restent locales pendant la navigation ; la fin d'un exercice valide l'envoi. */
 export const actionTermineExercice = (action: Action): boolean =>
   action.type === 'leconTerminee' || action.type === 'leconFaite' ||
-  action.type === 'parcours' || action.type === 'disposition' || action.type === 'reglage';
+  action.type === 'parcours' || action.type === 'disposition' || action.type === 'reglage' ||
+  action.type === 'palierGrammaire';
 
 export function reducer(etat: EtatApp, action: Action): EtatApp {
   switch (action.type) {
@@ -271,6 +275,12 @@ export function reducer(etat: EtatApp, action: Action): EtatApp {
 
     case 'guideDoigtVu':
       return { ...etat, guideDoigtVu: true };
+
+    case 'palierGrammaire':
+      return {
+        ...etat,
+        paliersGrammaire: fusionnerPaliers(etat.paliersGrammaire, { [action.exercice]: action.palier }),
+      };
 
     case 'verrMaj':
       return etat.verrMaj === action.actif ? etat : { ...etat, verrMaj: action.actif };
@@ -424,6 +434,9 @@ export function aSauvegarder(etat: EtatApp): Sauvegarde {
     exercicesRecents: etat.exercicesRecents,
     derniereLecon: etat.derniereLecon,
     guideDoigtVu: etat.guideDoigtVu,
+    ...(etat.paliersGrammaire && Object.keys(etat.paliersGrammaire).length
+      ? { paliersGrammaire: etat.paliersGrammaire }
+      : {}),
     reglages: etat.reglages,
     progressions,
   };

@@ -1,4 +1,5 @@
 import type { IdDisposition } from "./layouts";
+import { paliersIntacts, paliersValides, type PaliersGrammaire } from "./grammaire-paliers";
 import {
   MEMOIRE_LECONS,
   fusionnerMesures,
@@ -106,6 +107,12 @@ export type Sauvegarde = {
    * porte pas, et n'en est pas moins saine.
    */
   exercicesRecents?: string[][];
+  /**
+   * Le palier de chaque exercice de grammaire « Pour commencer » (grand /
+   * petit, avant / après), voir `grammaire-paliers.ts`. Optionnel et ABSENT
+   * tant que l'enfant n'a passé aucun palier, comme `mesures`.
+   */
+  paliersGrammaire?: PaliersGrammaire;
 };
 
 const DISPOSITIONS: IdDisposition[] = ["fr-FR", "fr-CH"];
@@ -475,6 +482,7 @@ export function valider(brut: unknown): Sauvegarde {
   const maitrise = maitriseValide(o.maitrise);
   const mesures = mesuresValides(o.mesures);
   const exercicesRecents = exercicesRecentsValides(o.exercicesRecents);
+  const paliersGrammaire = paliersValides(o.paliersGrammaire);
   const disposition = estDisposition(o.disposition)
     ? o.disposition
     : DEFAUTS.disposition;
@@ -507,6 +515,7 @@ export function valider(brut: unknown): Sauvegarde {
     /* Absent tant qu'il n'y a rien à dire, pour la même raison que `mesures` :
        un champ posé d'un seul côté fait diverger l'empreinte. */
     ...(exercicesRecents.length ? { exercicesRecents } : {}),
+    ...(Object.keys(paliersGrammaire).length ? { paliersGrammaire } : {}),
     guideDoigtVu: bool(o.guideDoigtVu, false),
     progressions,
     reglages: {
@@ -586,6 +595,8 @@ export function estIntact(brut: unknown): boolean {
       if (!lot.every((t) => typeof t === "string")) return false;
     }
   }
+  /* `paliersGrammaire` est AJOUTÉ, comme `exercicesRecents`. */
+  if (o.paliersGrammaire !== undefined && !paliersIntacts(o.paliersGrammaire)) return false;
   const r = o.reglages;
   if (!r || typeof r !== "object" || Array.isArray(r)) return false;
   const reg = r as Record<string, unknown>;

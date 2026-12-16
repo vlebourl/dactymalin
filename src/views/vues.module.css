@@ -1837,6 +1837,107 @@
   cursor: default;
 }
 
+/* « La majuscule ou la minuscule ? » : deux grandes cases, côte à côte, pour
+   comparer les deux formes d'une même lettre. */
+.paireGrammaire {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(110px, 180px));
+  gap: clamp(20px, 5vw, 48px);
+  justify-content: center;
+}
+
+.casePaire {
+  aspect-ratio: 1;
+  font-size: clamp(64px, 12vw, 110px);
+  font-weight: 500;
+}
+
+.casePaire .pastillePlateau {
+  width: 32px;
+  height: 32px;
+}
+
+/* La consigne dite : le texte et son haut-parleur sur une ligne. */
+.consigneDite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* « Le grand ou le petit ? » : la forme remplit la case par le bas. */
+.caseForme {
+  padding: 0;
+}
+
+.formeEnLigne {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-left: 0.25em;
+  vertical-align: -0.2em;
+}
+
+/* « Avant ou après ? » : la rangée, et sous elle la flèche du sens de lecture. */
+.rangeeSuite {
+  display: grid;
+  gap: 10px;
+  justify-items: stretch;
+}
+
+.elementsSuite {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 24px);
+}
+
+.caseSuite {
+  width: clamp(72px, 15vw, 120px);
+  aspect-ratio: 1;
+}
+
+/* La forme occupe le carré intérieur de la case, quelle que soit sa taille. */
+.caseSuite > svg,
+.caseForme > svg {
+  position: absolute;
+  top: 14%;
+  left: 14%;
+  width: 72%;
+  height: 72%;
+}
+
+/* La forme nommée par la consigne : entourée, sans couleur de verdict. */
+.repereSuite {
+  outline: 4px dashed var(--encre-doux);
+  outline-offset: 5px;
+}
+
+.flecheSuite {
+  width: 100%;
+  height: 20px;
+  color: var(--encre-doux);
+}
+
+/* Après une erreur, les formes reviennent une à une, de gauche à droite. */
+.remontree .caseSuite {
+  animation: arrive-dans-la-rangee 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--rang) * 420ms);
+}
+
+@keyframes arrive-dans-la-rangee {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remontree .caseSuite {
+    animation-duration: 1ms;
+  }
+}
+
 /* Le verdict ne repose pas sur la couleur seule : coche ou croix en pastille. */
 .caseTrouvee {
   background: var(--vert-pale);
