@@ -1846,6 +1846,18 @@
   justify-content: center;
 }
 
+/* Trois ou quatre formes (« Le grand ou le petit ? », niveaux 3 à 6) : des
+   cases un peu plus étroites, pour tenir sur une ligne même au téléphone. */
+.paireGrammaire[data-nombre='3'] {
+  grid-template-columns: repeat(3, minmax(72px, 160px));
+  gap: clamp(12px, 3vw, 32px);
+}
+
+.paireGrammaire[data-nombre='4'] {
+  grid-template-columns: repeat(4, minmax(64px, 150px));
+  gap: clamp(8px, 2.5vw, 28px);
+}
+
 .casePaire {
   aspect-ratio: 1;
   font-size: clamp(64px, 12vw, 110px);
@@ -1855,6 +1867,36 @@
 .casePaire .pastillePlateau {
   width: 32px;
   height: 32px;
+}
+
+/* « La majuscule ou la minuscule ? » : la lettre et ses lignes d'écriture
+   occupent toute la case (VGrammairePaire, LettreSurLignes). */
+.caseLettre {
+  padding: 0;
+}
+
+.caseLettre > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.lettreSurLignes {
+  font-family: 'Andika', 'Lexend', system-ui, sans-serif;
+  font-weight: 400;
+  fill: var(--encre);
+}
+
+.ligneDeBase {
+  stroke: var(--liseré-fort);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.ligneMediane {
+  stroke: var(--liseré-fort);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  stroke-linecap: round;
 }
 
 /* La consigne dite : le texte et son haut-parleur sur une ligne. */

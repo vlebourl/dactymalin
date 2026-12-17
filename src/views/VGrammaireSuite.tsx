@@ -39,7 +39,7 @@ export function VGrammaireSuite({
 
   if (!essai) {
     const justes = serie.filter(premierCoup).length;
-    const suivant = palierApres(palier, justes);
+    const suivant = palierApres('avant_apres', palier, justes);
     return (
       <div className={v.ecran}>
         <div className={`${v.centre} ${v.centreGrammaire}`}>
@@ -73,7 +73,7 @@ export function VGrammaireSuite({
     if (suite.trouvee === null) return;
     sonItem(app.reglages.sons);
     if (numero === ESSAIS_PAR_SERIE) {
-      const passe = palierApres(palier, nouvelle.filter(premierCoup).length);
+      const passe = palierApres('avant_apres', palier, nouvelle.filter(premierCoup).length);
       if (passe > palier) envoi({ type: 'palierGrammaire', exercice: 'avant_apres', palier: passe });
     }
   };
@@ -90,7 +90,7 @@ export function VGrammaireSuite({
     <div className={v.ecran}>
       <div className={`${v.centre} ${v.centreGrammaire}`}>
         <p className={v.sousTitre}>
-          {numero} sur {ESSAIS_PAR_SERIE} · niveau {palier} sur {PALIER_MAX}
+          {numero} sur {ESSAIS_PAR_SERIE} · niveau {palier} sur {PALIER_MAX.avant_apres}
         </p>
         <ConsigneDite texte={consigneSuite(essai.sens, repere.forme)} cle={numero}>
           Touche ce qui vient juste <mark className={v.cibleGrammaire}>{MOT[essai.sens]}</mark> {nom}
