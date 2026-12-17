@@ -14,8 +14,8 @@ import v from './vues.module.css';
 
 const premierCoup = (e: EssaiTaille) => e.trouvee !== null && e.ratees.length === 0;
 
-/* « Le grand ou le petit ? » : deux fois la même forme, seule la taille
-   change. Le palier (l'écart de taille) est mémorisé ; 9 sur 10 du premier
+/* « Le grand ou le petit ? » : deux, trois ou quatre fois la même forme,
+   seule la taille change. Le palier (l'écart de taille) est mémorisé ; 9 sur 10 du premier
    coup fait passer au suivant. */
 export function VGrammaireTaille({
   autreExercice,
@@ -36,7 +36,7 @@ export function VGrammaireTaille({
 
   if (!essai) {
     const justes = serie.filter(premierCoup).length;
-    const suivant = palierApres(palier, justes);
+    const suivant = palierApres('grand_petit', palier, justes);
     return (
       <div className={v.ecran}>
         <div className={`${v.centre} ${v.centreGrammaire}`}>
@@ -59,8 +59,8 @@ export function VGrammaireTaille({
   }
 
   const cible = essai.cible;
-  const autre = cible === 'grand' ? 'petit' : 'grand';
   const derniereRatee = essai.ratees.at(-1);
+  const nombre = essai.tailles.length;
 
   const appuyer = (index: number) => {
     const suite = toucherTaille(essai, index);
@@ -70,7 +70,7 @@ export function VGrammaireTaille({
     if (suite.trouvee === null) return;
     sonItem(app.reglages.sons);
     if (numero === ESSAIS_PAR_SERIE) {
-      const passe = palierApres(palier, nouvelle.filter(premierCoup).length);
+      const passe = palierApres('grand_petit', palier, nouvelle.filter(premierCoup).length);
       if (passe > palier) envoi({ type: 'palierGrammaire', exercice: 'grand_petit', palier: passe });
     }
   };
@@ -78,19 +78,24 @@ export function VGrammaireTaille({
   const retour = trouvee !== null
     ? `Bravo ! C’est le ${cible}.`
     : derniereRatee !== undefined
-      ? `Non, ça, c’est le ${autre}. Touche le ${cible}.`
+      ? `Non, ça, c’est le ${essai.tailles[derniereRatee]}. Touche le ${cible}.`
       : '';
 
   return (
     <div className={v.ecran}>
       <div className={`${v.centre} ${v.centreGrammaire}`}>
         <p className={v.sousTitre}>
-          {numero} sur {ESSAIS_PAR_SERIE} · niveau {palier} sur {PALIER_MAX}
+          {numero} sur {ESSAIS_PAR_SERIE} · niveau {palier} sur {PALIER_MAX.grand_petit}
         </p>
         <ConsigneDite texte={CONSIGNE_TAILLE[cible]} cle={numero}>
           Touche le <mark className={v.cibleGrammaire}>{cible}</mark>.
         </ConsigneDite>
-        <div role="group" aria-label="Les deux formes" className={v.paireGrammaire}>
+        <div
+          role="group"
+          aria-label={`Les ${['deux', 'trois', 'quatre'][nombre - 2]} formes`}
+          className={v.paireGrammaire}
+          data-nombre={nombre}
+        >
           {essai.tailles.map((taille, index) => {
             const juste = trouvee === index;
             const ratee = essai.ratees.includes(index);

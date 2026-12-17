@@ -81,14 +81,14 @@ export function VGrammairePaire({
             return (
               <button
                 key={`${numero}-${index}`}
-                className={[v.casePlateau, v.casePaire, juste ? v.caseTrouvee : '', ratee ? v.caseRatee : ''].join(' ')}
+                className={[v.casePlateau, v.casePaire, v.caseLettre, juste ? v.caseTrouvee : '', ratee ? v.caseRatee : ''].join(' ')}
                 /* `aria-disabled` plutôt que `disabled` : voir VGrammairePlateau. */
                 aria-disabled={juste || ratee || trouvee !== null}
                 data-casse={casseDe(lettre)}
                 data-etat={juste ? 'trouvee' : ratee ? 'ratee' : undefined}
                 onClick={() => appuyer(index)}
               >
-                {lettre}
+                <LettreSurLignes lettre={lettre} />
                 <Pastille juste={juste} ratee={ratee} />
                 {juste && <span className={v.pourLecteur}> : c’est la {cible}</span>}
                 {ratee && <span className={v.pourLecteur}> : c’est la {autre}</span>}
@@ -107,4 +107,27 @@ export function VGrammairePaire({
 export function Pastille({ juste, ratee }: { juste: boolean; ratee: boolean }) {
   if (!juste && !ratee) return null;
   return <span className={v.pastillePlateau}>{juste ? <Coche taille={18} /> : <Croix taille={18} />}</span>;
+}
+
+/* La lettre posée sur une ligne d'écriture, comme sur un cahier (décision de
+   Vincent du 17 décembre 2026) : la ligne de base est commune aux deux cases,
+   la ligne pointillée marque la hauteur d'une petite lettre. Pour c / C, o / O,
+   s / S…, que toute police dessine de la même forme, la minuscule s'arrête à
+   la ligne pointillée et la majuscule la dépasse : la différence se lit d'un
+   coup d'œil. Police Andika (SIL), faite pour apprendre à lire. Mesures
+   d'Andika, en fraction du corps : hauteur d'x 0,508, descendante 0,24. */
+const CORPS = 70;
+const LIGNE_DE_BASE = 74;
+const HAUTEUR_X = LIGNE_DE_BASE - 0.508 * CORPS;
+
+function LettreSurLignes({ lettre }: { lettre: string }) {
+  return (
+    <svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label={lettre} focusable="false">
+      <line x1={6} x2={94} y1={HAUTEUR_X} y2={HAUTEUR_X} className={v.ligneMediane} />
+      <line x1={6} x2={94} y1={LIGNE_DE_BASE} y2={LIGNE_DE_BASE} className={v.ligneDeBase} />
+      <text x={50} y={LIGNE_DE_BASE} textAnchor="middle" fontSize={CORPS} className={v.lettreSurLignes}>
+        {lettre}
+      </text>
+    </svg>
+  );
 }
